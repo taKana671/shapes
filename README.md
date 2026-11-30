@@ -408,6 +408,7 @@ classDiagram
     }
     class RandomPolygonalPrism {
       +\_\_init\_\_()
+      +calc_center_and_radius()
       +create_cap_triangles()
       +create_cap_quad_vertices()
       +create_mantle_quad_vertices()
