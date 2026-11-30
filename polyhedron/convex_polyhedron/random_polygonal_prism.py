@@ -1,5 +1,4 @@
 import array
-import math
 
 import numpy as np
 from panda3d.core import Vec3, Point3, Vec2
@@ -27,15 +26,15 @@ class RandomPolygonalPrism(CylinderGeometry, ProceduralGeometry):
     def __init__(self, vertices, thickness=0.0, height=1, segs_a=2, segs_top_cap=3, segs_bottom_cap=3, invert=False):
         self.color = (1, 1, 1, 1)
         self.vertices = vertices
-        segs_c = len(self.vertices)
-        self.center = sum(self.vertices) / segs_c
-        radius = math.hypot(*(self.vertices[0] - self.center))
-        self.thickness = radius if not thickness else max(0, min(radius, thickness))
+        self.segs_c = len(self.vertices)
 
-        self.radius = radius
-        self.inner_radius = radius - self.thickness
+        center, self.radius = self.calc_center_and_radius(self.vertices)
+        self.center = np.append(center, 0)
+
+        self.thickness = self.radius if not thickness else max(0, min(self.radius, thickness))
+        self.inner_radius = self.radius - self.thickness
+
         self.height = height
-        self.segs_c = segs_c
         self.segs_a = segs_a
         self.segs_tc = segs_top_cap
         self.segs_bc = segs_bottom_cap
@@ -43,6 +42,58 @@ class RandomPolygonalPrism(CylinderGeometry, ProceduralGeometry):
 
         self.shifted_vertices = [v - self.center for v in self.vertices + self.vertices[:1]]
         self.edge_length, self.edge_lengths = self.calc_perimeter()
+
+    def calc_center_and_radius(self, vertices):
+        """Find the center and radius of an irregular polygon
+           by determining its greatest inscribed circle.
+            Args:
+                vertices (Numpy.ndarray):
+                    Vertex Coordinates of a Polygon.
+                    Numpy.ndarry or list or Numpy.ndarray.
+            Returns:
+                Numpy.ndarry: Center Coordinates. array([x, y])
+                float: radius
+        """
+        pts = np.array(vertices, dtype=float)[:, :2]
+        if len(pts) == 0:
+            return np.zeros(2, dtype=float), 0.0
+
+        # If it's clockwise, align it counterclockwise
+        next_pts = np.roll(pts, -1, axis=0)
+        if np.sum(pts[:, 0] * next_pts[:, 1] - pts[:, 1] * next_pts[:, 0]) < 0:
+            pts = pts[::-1]
+            next_pts = np.roll(pts, -1, axis=0)
+
+        edges = next_pts - pts
+        lengths = np.linalg.norm(edges, axis=1)
+        valid = lengths > 1e-12
+        pts, edges, lengths = pts[valid], edges[valid], lengths[valid]
+
+        if len(pts) < 3:
+            return np.mean(pts, axis=0), 0.0
+
+        normals = np.column_stack([-edges[:, 1], edges[:, 0]]) / lengths[:, None]
+        b = np.einsum('ij,ij->i', normals, pts)
+
+        center = np.mean(pts, axis=0)
+        step = np.max(np.ptp(pts, axis=0)) * 0.25
+
+        for _ in range(180):
+            dists = normals @ center - b
+            center += step * normals[np.argmin(dists)]
+            step *= 0.945
+
+        dists = normals @ center - b
+        top3 = np.argsort(dists)[:3]
+        A3 = np.column_stack([normals[top3], -np.ones(3)])
+
+        if abs(np.linalg.det(A3)) > 1e-9:
+            sol = np.linalg.solve(A3, b[top3])
+            if np.all(normals @ sol[:2] - sol[2] >= b - 1e-9) \
+                    and sol[2] >= np.min(dists) - 1e-9:
+                return sol[:2], float(sol[2])
+
+        return center, float(np.min(dists))
 
     def create_cap_triangles(self, vdata_values, bottom=True):
         normal = Vec3(0, 0, 1) if self.invert else Vec3(0, 0, -1)
