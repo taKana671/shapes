@@ -11,7 +11,7 @@ from panda3d.core import Point3
 
 
 class ShatteredSphere(SphericalVertexData, PolyhedralVertexData, Polyhedron):
-    """A class to create a random convex polyhedron.
+    """A class that generates irregular convex polyhedra with only one spherical face.
 
         Args:
             polygons (list): A list of numpy.ndarray; vertex coordinates of a polyhedron.

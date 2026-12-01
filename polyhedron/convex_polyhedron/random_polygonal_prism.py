@@ -8,7 +8,7 @@ from ...cylinder import CylinderGeometry
 
 
 class RandomPolygonalPrism(CylinderGeometry, ProceduralGeometry):
-    """A class to create a prism from 3D vertex coordinates of a polygonal base with height 0.
+    """A class to create a prism from 3D vertex coordinates of a convex polygonal base with height 0.
 
         Args:
             vertices: (list): a list of numpy.ndarray of double; coordinates of the Voronoi vertices.
