@@ -25,7 +25,7 @@ class Plane(ProceduralGeometry):
 
     def get_geom_node(self):
         vdata_values = array.array('f', [])
-        prim_indices = array.array('H', [])
+        prim_indices = array.array('I', [])
 
         start_w = self.width * -0.5
         start_d = self.depth * -0.5
