@@ -116,7 +116,7 @@ class CylinderSliceCapGeometry:
             vertex_cnt += self.create_slice_cap_quad_vertices(vdata_values, is_start)
 
             # the vertex order of the slice cap quads
-            for i in range(self.segs_sc_a):
+            for _ in range(self.segs_sc_a):
                 for j in range(self.segs_sc_r):
                     vi1 = index_offset + j
                     vi2 = vi1 + self.segs_sc_r + 1
@@ -203,7 +203,7 @@ class BasicCylinder(CylinderGeometry, CylinderSliceCapGeometry):
                 u = 0.5 + c * 0.5 * _r
                 _direction = -direction if bottom else direction
                 v = 0.5 + s * 0.5 * _direction * _r
-
+                print(vertex, normal, (u, v))
                 vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
                 vertex_cnt += 1
 

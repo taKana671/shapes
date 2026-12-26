@@ -6,8 +6,187 @@ from panda3d.core import Vec3, Point3, Vec2
 from .create_geometry import ProceduralGeometry
 
 
-class Cone(ProceduralGeometry):
-    """A class to create a cone.
+class PyramidGeometry:
+    """A mixin class for creating pyramids.
+    """
+
+    def create_bottom_cap_triangles(self, index_offset, vdata_values, prim_indices):
+        vertex_cnt = 0
+
+        if not self.bottom_inner_radius:
+            # the bottom cap center and triangle vertices
+            vertex_cnt += self.create_cap_triangles(vdata_values, bottom=True)
+
+            # the vertex order of the bottom cap triangles
+            for i in range(index_offset + 1, index_offset + self.segs_c + 1):
+                prim_indices.extend((index_offset, i + 1, i))
+
+        return vertex_cnt
+
+    def create_bottom_cap_quads(self, index_offset, vdata_values, prim_indices):
+        vertex_cnt = 0
+
+        if self.bottom_thickness:
+            # bottom cap quad vertices
+            vertex_cnt = self.create_cap_quad_vertices(vdata_values, bottom=True)
+
+            # the vertex order of the bottom cap quads
+            index_offset += (self.segs_c + 1) if self.bottom_inner_radius else 1
+            n = 0 if self.bottom_inner_radius else 1
+
+            for i in range(n, self.segs_bc):
+                for j in range(self.segs_c):
+                    vi1 = index_offset + i * (self.segs_c + 1) + j
+                    vi2 = vi1 - self.segs_c - 1
+                    vi3 = vi2 + 1
+                    vi4 = vi1 + 1
+                    prim_indices.extend([*(vi1, vi2, vi3), *(vi1, vi3, vi4)])
+
+        return vertex_cnt
+
+    def create_mantle_quads(self, index_offset, vdata_values, prim_indices):
+        # mantle quad vertices
+        vertex_cnt = self.create_mantle_quad_vertices(vdata_values)
+
+        # the vertex order of the mantle quads
+        n = self.segs_c + 1
+
+        for i in range(1, self.segs_a + 1):
+            for j in range(self.segs_c):
+                vi1 = index_offset + i * n + j
+                vi2 = vi1 - n
+                vi3 = vi2 + 1
+                vi4 = vi1 + 1
+                prim_indices.extend((vi1, vi2, vi4) if self.invert else (vi1, vi2, vi3))
+                prim_indices.extend((vi2, vi3, vi4) if self.invert else (vi1, vi3, vi4))
+
+        return vertex_cnt
+
+    def create_top_cap_triangles(self, index_offset, vdata_values, prim_indices):
+        vertex_cnt = 0
+
+        if not self.top_inner_radius:
+            # the top cap triangle vertices
+            vertex_cnt += self.create_cap_triangles(vdata_values, bottom=False)
+
+            # the vertex order of the top cap triangles
+            for i in range(index_offset + 1, index_offset + self.segs_c + 1):
+                prim_indices.extend((index_offset, i, i + 1))
+
+        return vertex_cnt
+
+    def create_top_cap_quads(self, index_offset, vdata_values, prim_indices):
+        vertex_cnt = 0
+
+        if self.top_thickness:
+            # top cap quad vertices
+            vertex_cnt = self.create_cap_quad_vertices(vdata_values, bottom=False)
+
+            # the vertex order of the top cap quads
+            index_offset += (self.segs_c + 1) if self.top_inner_radius else 1
+            n = 0 if self.top_inner_radius else 1
+
+            for i in range(n, self.segs_tc):
+                for j in range(self.segs_c):
+                    vi1 = index_offset + i * (self.segs_c + 1) + j
+                    vi2 = vi1 - self.segs_c - 1
+                    vi3 = vi2 + 1
+                    vi4 = vi1 + 1
+                    prim_indices.extend([*(vi1, vi3, vi2), *(vi1, vi4, vi3)])
+
+        return vertex_cnt
+
+    def create_pyramid(self, vertex_cnt, vdata_values, prim_indices):
+
+        # #############メソッド内のif分岐をこっちに持ってこれないか？
+        if self.segs_bc:
+            sub_total = vertex_cnt
+            vertex_cnt += self.create_bottom_cap_triangles(sub_total, vdata_values, prim_indices)
+            vertex_cnt += self.create_bottom_cap_quads(sub_total, vdata_values, prim_indices)
+
+        vertex_cnt += self.create_mantle_quads(vertex_cnt, vdata_values, prim_indices)
+
+        # if self.top_radius and self.segs_tc:
+        if self.segs_tc:
+            sub_total = vertex_cnt
+            vertex_cnt += self.create_top_cap_triangles(sub_total, vdata_values, prim_indices)
+            vertex_cnt += self.create_top_cap_quads(sub_total, vdata_values, prim_indices)
+
+        return vertex_cnt
+
+
+class PyramidSliceCapGeometry:
+    """A mixin class for creating cross-sectional views of a pyramid.
+    """
+
+    def create_slice_cap_quads(self, index_offset, vdata_values, prim_indices):
+        max_radius = max(self.bottom_radius, self.top_radius)
+        delta_inner_radius = self.top_inner_radius - self.bottom_inner_radius
+        direction = -1. if self.invert else 1.
+        vertex_cnt = 0
+
+        for is_start in (True, False):
+            vertex_cnt += self.create_slice_cap_quad_vertices(
+                vdata_values, is_start, direction, delta_inner_radius, max_radius)
+
+            for _ in range(self.segs_sc_a):
+                for j in range(self.segs_sc_r):
+                    vi1 = index_offset + j
+                    vi2 = vi1 + self.segs_sc_r + 1
+                    vi3 = vi1 + 1
+                    vi4 = vi2 + 1
+
+                    if is_start:
+                        prim_indices.extend((vi1, vi3, vi2) if self.invert else (vi1, vi2, vi3))
+                        prim_indices.extend((vi2, vi3, vi4) if self.invert else (vi2, vi4, vi3))
+                    else:
+                        prim_indices.extend((vi1, vi2, vi3) if self.invert else (vi1, vi3, vi2))
+                        prim_indices.extend((vi2, vi4, vi3) if self.invert else (vi2, vi3, vi4))
+
+                index_offset += self.segs_sc_r + 1
+            index_offset += self.segs_sc_r + 1
+
+        return vertex_cnt
+
+    def create_slice_cap_quad_vertices(self, vdata_values, is_start, direction,
+                                       delta_inner_radius, max_radius):
+        vertex_cnt = 0
+
+        if is_start:
+            normal = Vec3(0, direction, 0)
+        else:
+            angle = self.delta_rad * self.segs_c
+            c = math.cos(angle)
+            s = -math.sin(angle)
+            normal = Vec3(s, -c, 0.) * direction
+
+        for i in range(self.segs_sc_a + 1):
+            f = i / self.segs_sc_a
+            radius = self.bottom_radius + self.delta_radius * f
+            inner_radius = self.bottom_inner_radius + delta_inner_radius * f
+            z = self.height * f
+
+            for j in range(self.segs_sc_r + 1):
+                r = inner_radius + (radius - inner_radius) * j / self.segs_sc_r
+                vertex = Point3(r, 0., z) if is_start else Point3(r * c, r * s, z)
+
+                coef = .5 if is_start else -.5
+                u = .5 + coef * r / max_radius * -1 * direction
+                uv = Vec2(u, f)
+
+                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vertex_cnt += 1
+
+        return vertex_cnt
+
+
+class BasicPyramid(PyramidGeometry, PyramidSliceCapGeometry):
+    pass
+
+
+class Cone(BasicPyramid, ProceduralGeometry):
+    """A class for creating cones. Increase the number of corners at the base of a pyramid,
+       which has a regular polyhedron as its base, to make it more circular.
 
         Args:
             height (float): height of the cone; default is 2.
@@ -51,81 +230,87 @@ class Cone(ProceduralGeometry):
         self.segs_sc_a = slice_caps_axial
         self.invert = invert
 
-    def create_bottom_cap_triangles(self, vdata_values, prim_indices):
+    def create_cap_triangles(self, vdata_values, bottom=True):
+        # cap triangle vertices
+        direction = -1. if self.invert else 1.
+        normal = Vec3(0., 0., 1.) if self.invert else Vec3(0., 0., -1.)
+
+        if bottom:
+            height = 0
+            segs_cap = self.segs_bc
+            cap_radius = self.bottom_radius
+        else:
+            normal *= -1
+            height = self.height
+            segs_cap = self.segs_tc
+            cap_radius = self.top_radius
+
+        radius = cap_radius / segs_cap
         vertex_cnt = 0
 
-        if not self.bottom_inner_radius:
-            # the bottom cap triangle vertices
-            normal = Vec3(0., 0., 1.) if self.invert else Vec3(0., 0., -1.)
-            direction = -1. if self.invert else 1.
+        for i in range(self.segs_c + 1):
+            if i == 0:
+                uv = Vec2(.5, .5)
+                vertex = Point3(0, 0, height)
+                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vertex_cnt += 1
 
-            uv = Vec2(.5, .5)
-            vertex = Point3(0, 0, 0)
+            angle = self.delta_rad * i + (0. if self.invert else self.slice_rad)
+            c = math.cos(angle)
+            s = math.sin(angle) * direction
+            vertex = Point3(radius * c, radius * s, height)
+
+            u = .5 + .5 * c / segs_cap
+            v = .5 + .5 * s * -direction / segs_cap
+            uv = Vec2(u, v)
+
             vdata_values.extend([*vertex, *self.color, *normal, *uv])
             vertex_cnt += 1
 
-            radius = self.bottom_radius / self.segs_bc
+        return vertex_cnt
 
-            for i in range(self.segs_c + 1):
-                angle = self.delta_rad * i + (0. if self.invert else self.slice_rad)
+    def create_cap_quad_vertices(self, vdata_values, bottom=True):
+        direction = -1 if self.invert else 1
+        normal = Vec3(0., 0., 1.) if self.invert else Vec3(0., 0., -1.)
+
+        if bottom:
+            height = 0
+            segs_cap = self.segs_bc
+            cap_radius = self.bottom_radius
+            cap_inner_radius = self.bottom_inner_radius
+            cap_thickness = self.bottom_thickness
+        else:
+            normal *= -1
+            height = self.height
+            cap_radius = self.top_radius
+            segs_cap = self.segs_tc
+            cap_inner_radius = self.top_inner_radius
+            cap_thickness = self.top_thickness
+
+        # the cap quad vertices
+        n = 0 if cap_inner_radius else 1
+        vertex_cnt = 0
+
+        for i in range(n, self.segs_bc + 1 - n):
+            tmp_radius = cap_inner_radius + cap_thickness * (i + n) / segs_cap
+
+            for j in range(self.segs_c + 1):
+                angle = self.delta_rad * j + (0 if self.invert else self.slice_rad)
                 c = math.cos(angle)
                 s = math.sin(angle) * direction
-                vertex = Point3(radius * c, radius * s, 0)
+                vertex = Point3(tmp_radius * c, tmp_radius * s, height)
 
-                u = .5 + .5 * c / self.segs_bc
-                v = .5 + .5 * s * -direction / self.segs_bc
+                r = tmp_radius / cap_radius
+                u = .5 + .5 * c * r
+                v = .5 + .5 * s * -direction * r
                 uv = Vec2(u, v)
 
                 vdata_values.extend([*vertex, *self.color, *normal, *uv])
                 vertex_cnt += 1
 
-            # the vertex order of the bottom cap triangles
-            for i in range(1, self.segs_c + 1):
-                prim_indices.extend((0, i + 1, i))
-
         return vertex_cnt
 
-    def create_bottom_cap_quads(self, vdata_values, prim_indices):
-        vertex_cnt = 0
-
-        if self.bottom_thickness:
-            # the bottom cap quad vertices
-            normal = Vec3(0., 0., 1.) if self.invert else Vec3(0., 0., -1.)
-            direction = -1 if self.invert else 1
-            n = 0 if self.bottom_inner_radius else 1
-
-            for i in range(n, self.segs_bc + 1 - n):
-                radius = self.bottom_inner_radius + self.bottom_thickness * (i + n) / self.segs_bc
-
-                for j in range(self.segs_c + 1):
-                    angle = self.delta_rad * j + (0 if self.invert else self.slice_rad)
-                    c = math.cos(angle)
-                    s = math.sin(angle) * direction
-                    vertex = Point3(radius * c, radius * s, 0)
-
-                    r = radius / self.bottom_radius
-                    u = .5 + .5 * c * r
-                    v = .5 + .5 * s * -direction * r
-                    uv = Vec2(u, v)
-
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
-                    vertex_cnt += 1
-
-            # the vertex order of the bottom cap quads
-            index_offset = (self.segs_c + 1) if self.bottom_inner_radius else 1
-            n = 0 if self.bottom_inner_radius else 1
-
-            for i in range(n, self.segs_bc):
-                for j in range(self.segs_c):
-                    vi1 = index_offset + i * (self.segs_c + 1) + j
-                    vi2 = vi1 - self.segs_c - 1
-                    vi3 = vi2 + 1
-                    vi4 = vi1 + 1
-                    prim_indices.extend([*(vi1, vi2, vi3), *(vi1, vi3, vi4)])
-
-        return vertex_cnt
-
-    def create_mantle_quads(self, index_offset, vdata_values, prim_indices):
+    def create_mantle_quad_vertices(self, vdata_values):
         direction = -1. if self.invert else 1.
         delta_radius = self.top_radius - self.bottom_radius
         vertex_cnt = 0
@@ -142,7 +327,7 @@ class Cone(ProceduralGeometry):
                 y = radius * math.sin(angle) * direction
                 vertex = Point3(x, y, z)
 
-                # to prevent the normal from being (0, 0, 0)
+                # to prevent the normal from being (0, 0, 0).
                 _radius = self.bottom_radius + delta_radius * i / (self.segs_a + 1)
                 normal = Vec3(x, y, -_radius * delta_radius / self.height).normalized()
                 normal *= direction
@@ -152,143 +337,6 @@ class Cone(ProceduralGeometry):
 
                 vdata_values.extend([*vertex, *self.color, *normal, *uv])
                 vertex_cnt += 1
-
-        # the vertex order of the mantle quads
-        n = self.segs_c + 1
-
-        for i in range(1, self.segs_a + 1):
-            for j in range(self.segs_c):
-                vi1 = index_offset + i * n + j
-                vi2 = vi1 - n
-                vi3 = vi2 + 1
-                vi4 = vi1 + 1
-                prim_indices.extend((vi1, vi2, vi4) if self.invert else (vi1, vi2, vi3))
-                prim_indices.extend((vi2, vi3, vi4) if self.invert else (vi1, vi3, vi4))
-
-        return vertex_cnt
-
-    def create_top_cap_triangles(self, index_offset, vdata_values, prim_indices):
-        vertex_cnt = 0
-
-        if not self.top_inner_radius:
-            # the top cap triangle vertices
-            normal = Vec3(0., 0., -1.) if self.invert else Vec3(0., 0., 1.)
-            direction = -1. if self.invert else 1.
-
-            uv = Vec2(.5, .5)
-            vertex = Point3(0, 0, self.height)
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
-            vertex_cnt += 1
-
-            radius = self.top_radius / self.segs_tc
-
-            for i in range(self.segs_c + 1):
-                angle = self.delta_rad * i + (0. if self.invert else self.slice_rad)
-                c = math.cos(angle)
-                s = math.sin(angle) * direction
-                vertex = Point3(radius * c, radius * s, self.height)
-
-                u = .5 + .5 * c / self.segs_tc
-                v = .5 + .5 * s * direction / self.segs_tc
-                uv = Vec2(u, v)
-
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
-                vertex_cnt += 1
-
-            # the vertex order of the top cap triangles
-            for i in range(index_offset + 1, index_offset + self.segs_c + 1):
-                prim_indices.extend((index_offset, i, i + 1))
-
-        return vertex_cnt
-
-    def create_top_cap_quads(self, index_offset, vdata_values, prim_indices):
-        vertex_cnt = 0
-
-        if self.top_thickness:
-            normal = Vec3(0., 0., -1.) if self.invert else Vec3(0., 0., 1.)
-            direction = -1 if self.invert else 1
-            n = 0 if self.top_inner_radius else 1
-
-            # the top cap quad vertices
-            for i in range(n, self.segs_tc + 1 - n):
-                radius = self.top_inner_radius + self.top_thickness * (i + n) / self.segs_tc
-
-                for j in range(self.segs_c + 1):
-                    angle = self.delta_rad * j + (0 if self.invert else self.slice_rad)
-                    c = math.cos(angle)
-                    s = math.sin(angle) * direction
-                    vertex = Point3(radius * c, radius * s, self.height)
-
-                    r = radius / self.top_radius
-                    u = .5 + .5 * c * r
-                    v = .5 + .5 * s * direction * r
-                    uv = Vec2(u, v)
-
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
-                    vertex_cnt += 1
-
-            # the vertex order of the top cap quads
-            index_offset += (self.segs_c + 1) if self.top_inner_radius else 1
-            n = 0 if self.top_inner_radius else 1
-
-            for i in range(n, self.segs_tc):
-                for j in range(self.segs_c):
-                    vi1 = index_offset + i * (self.segs_c + 1) + j
-                    vi2 = vi1 - self.segs_c - 1
-                    vi3 = vi2 + 1
-                    vi4 = vi1 + 1
-                    prim_indices.extend([*(vi1, vi3, vi2), *(vi1, vi4, vi3)])
-
-        return vertex_cnt
-
-    def create_slice_cap(self, index_offset, vdata_values, prim_indices):
-        max_radius = max(self.bottom_radius, self.top_radius)
-        delta_inner_radius = self.top_inner_radius - self.bottom_inner_radius
-        direction = -1. if self.invert else 1.
-        vertex_cnt = 0
-
-        for is_start in (True, False):
-            if is_start:
-                normal = Vec3(0, direction, 0)
-            else:
-                angle = self.delta_rad * self.segs_c
-                c = math.cos(angle)
-                s = -math.sin(angle)
-                normal = Vec3(s, -c, 0.) * direction
-
-            for i in range(self.segs_sc_a + 1):
-                f = i / self.segs_sc_a
-                radius = self.bottom_radius + self.delta_radius * f
-                inner_radius = self.bottom_inner_radius + delta_inner_radius * f
-                z = self.height * f
-
-                for j in range(self.segs_sc_r + 1):
-                    r = inner_radius + (radius - inner_radius) * j / self.segs_sc_r
-                    vertex = Point3(r, 0., z) if is_start else Point3(r * c, r * s, z)
-
-                    coef = .5 if is_start else -.5
-                    u = .5 + coef * r / max_radius * -1 * direction
-                    uv = Vec2(u, f)
-
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
-                    vertex_cnt += 1
-
-            for i in range(self.segs_sc_a):
-                for j in range(self.segs_sc_r):
-                    vi1 = index_offset + j
-                    vi2 = vi1 + self.segs_sc_r + 1
-                    vi3 = vi1 + 1
-                    vi4 = vi2 + 1
-
-                    if is_start:
-                        prim_indices.extend((vi1, vi3, vi2) if self.invert else (vi1, vi2, vi3))
-                        prim_indices.extend((vi2, vi3, vi4) if self.invert else (vi2, vi4, vi3))
-                    else:
-                        prim_indices.extend((vi1, vi2, vi3) if self.invert else (vi1, vi3, vi2))
-                        prim_indices.extend((vi2, vi4, vi3) if self.invert else (vi2, vi3, vi4))
-
-                index_offset += self.segs_sc_r + 1
-            index_offset += self.segs_sc_r + 1
 
         return vertex_cnt
 
@@ -307,26 +355,29 @@ class Cone(ProceduralGeometry):
         vertex_cnt = 0
 
         # Create an outer cone.
-        if self.segs_bc:
-            vertex_cnt += self.create_bottom_cap_triangles(vdata_values, prim_indices)
-            vertex_cnt += self.create_bottom_cap_quads(vdata_values, prim_indices)
-
-        vertex_cnt += self.create_mantle_quads(vertex_cnt, vdata_values, prim_indices)
-
-        if self.top_radius and self.segs_tc:
-            sub_total = vertex_cnt
-            vertex_cnt += self.create_top_cap_triangles(sub_total, vdata_values, prim_indices)
-            vertex_cnt += self.create_top_cap_quads(sub_total, vdata_values, prim_indices)
+        vertex_cnt = self.create_pyramid(vertex_cnt, vdata_values, prim_indices)
 
         if self.segs_sc_r and self.segs_sc_a and self.slice_deg \
                 and (self.bottom_thickness or self.top_thickness):
-            vertex_cnt += self.create_slice_cap(vertex_cnt, vdata_values, prim_indices)
+            vertex_cnt += self.create_slice_cap_quads(vertex_cnt, vdata_values, prim_indices)
 
         # Create an inner cone to connect to the outer cone.
         if self.bottom_inner_radius or self.top_inner_radius:
-            cone_maker = Cone(self.height, self.segs_c, self.segs_a, 0, 0, self.slice_deg,
-                              self.bottom_inner_radius, self.top_inner_radius, 0, 0,
-                              0, 0, not self.invert)
+            cone_maker = Cone(
+                height=self.height,
+                segs_c=self.segs_c,
+                segs_a=self.segs_a,
+                segs_bottom_cap=0,
+                segs_top_cap=0,
+                slice_deg=self.slice_deg,
+                bottom_radius=self.bottom_inner_radius,
+                top_radius=self.top_inner_radius,
+                bottom_inner_radius=0,
+                top_inner_radius=0,
+                slice_caps_radial=0,
+                slice_caps_axial=0,
+                invert=not self.invert
+            )
 
             geom_node = cone_maker.get_geom_node()
             self.add(geom_node, vdata_values, vertex_cnt, prim_indices)
