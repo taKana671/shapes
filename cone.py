@@ -13,34 +13,32 @@ class PyramidGeometry:
     def create_bottom_cap_triangles(self, index_offset, vdata_values, prim_indices):
         vertex_cnt = 0
 
-        if not self.bottom_inner_radius:
-            # the bottom cap center and triangle vertices
-            vertex_cnt += self.create_cap_triangles(vdata_values, bottom=True)
+        # the bottom cap center and triangle vertices
+        vertex_cnt += self.create_cap_triangles(vdata_values, bottom=True)
 
-            # the vertex order of the bottom cap triangles
-            for i in range(index_offset + 1, index_offset + self.segs_c + 1):
-                prim_indices.extend((index_offset, i + 1, i))
+        # the vertex order of the bottom cap triangles
+        for i in range(index_offset + 1, index_offset + self.segs_c + 1):
+            prim_indices.extend((index_offset, i + 1, i))
 
         return vertex_cnt
 
     def create_bottom_cap_quads(self, index_offset, vdata_values, prim_indices):
         vertex_cnt = 0
 
-        if self.bottom_thickness:
-            # bottom cap quad vertices
-            vertex_cnt = self.create_cap_quad_vertices(vdata_values, bottom=True)
+        # bottom cap quad vertices
+        vertex_cnt = self.create_cap_quad_vertices(vdata_values, bottom=True)
 
-            # the vertex order of the bottom cap quads
-            index_offset += (self.segs_c + 1) if self.bottom_inner_radius else 1
-            n = 0 if self.bottom_inner_radius else 1
+        # the vertex order of the bottom cap quads
+        index_offset += (self.segs_c + 1) if self.bottom_inner_radius else 1
+        n = 0 if self.bottom_inner_radius else 1
 
-            for i in range(n, self.segs_bc):
-                for j in range(self.segs_c):
-                    vi1 = index_offset + i * (self.segs_c + 1) + j
-                    vi2 = vi1 - self.segs_c - 1
-                    vi3 = vi2 + 1
-                    vi4 = vi1 + 1
-                    prim_indices.extend([*(vi1, vi2, vi3), *(vi1, vi3, vi4)])
+        for i in range(n, self.segs_bc):
+            for j in range(self.segs_c):
+                vi1 = index_offset + i * (self.segs_c + 1) + j
+                vi2 = vi1 - self.segs_c - 1
+                vi3 = vi2 + 1
+                vi4 = vi1 + 1
+                prim_indices.extend([*(vi1, vi2, vi3), *(vi1, vi3, vi4)])
 
         return vertex_cnt
 
@@ -65,52 +63,55 @@ class PyramidGeometry:
     def create_top_cap_triangles(self, index_offset, vdata_values, prim_indices):
         vertex_cnt = 0
 
-        if not self.top_inner_radius:
-            # the top cap triangle vertices
-            vertex_cnt += self.create_cap_triangles(vdata_values, bottom=False)
+        # the top cap triangle vertices
+        vertex_cnt += self.create_cap_triangles(vdata_values, bottom=False)
 
-            # the vertex order of the top cap triangles
-            for i in range(index_offset + 1, index_offset + self.segs_c + 1):
-                prim_indices.extend((index_offset, i, i + 1))
+        # the vertex order of the top cap triangles
+        for i in range(index_offset + 1, index_offset + self.segs_c + 1):
+            prim_indices.extend((index_offset, i, i + 1))
 
         return vertex_cnt
 
     def create_top_cap_quads(self, index_offset, vdata_values, prim_indices):
         vertex_cnt = 0
 
-        if self.top_thickness:
-            # top cap quad vertices
-            vertex_cnt = self.create_cap_quad_vertices(vdata_values, bottom=False)
+        # top cap quad vertices
+        vertex_cnt = self.create_cap_quad_vertices(vdata_values, bottom=False)
 
-            # the vertex order of the top cap quads
-            index_offset += (self.segs_c + 1) if self.top_inner_radius else 1
-            n = 0 if self.top_inner_radius else 1
+        # the vertex order of the top cap quads
+        index_offset += (self.segs_c + 1) if self.top_inner_radius else 1
+        n = 0 if self.top_inner_radius else 1
 
-            for i in range(n, self.segs_tc):
-                for j in range(self.segs_c):
-                    vi1 = index_offset + i * (self.segs_c + 1) + j
-                    vi2 = vi1 - self.segs_c - 1
-                    vi3 = vi2 + 1
-                    vi4 = vi1 + 1
-                    prim_indices.extend([*(vi1, vi3, vi2), *(vi1, vi4, vi3)])
+        for i in range(n, self.segs_tc):
+            for j in range(self.segs_c):
+                vi1 = index_offset + i * (self.segs_c + 1) + j
+                vi2 = vi1 - self.segs_c - 1
+                vi3 = vi2 + 1
+                vi4 = vi1 + 1
+                prim_indices.extend([*(vi1, vi3, vi2), *(vi1, vi4, vi3)])
 
         return vertex_cnt
 
     def create_pyramid(self, vertex_cnt, vdata_values, prim_indices):
-
-        # #############メソッド内のif分岐をこっちに持ってこれないか？
-        if self.segs_bc:
+        if self.segs_bc and self.bottom_radius > 0:
             sub_total = vertex_cnt
-            vertex_cnt += self.create_bottom_cap_triangles(sub_total, vdata_values, prim_indices)
-            vertex_cnt += self.create_bottom_cap_quads(sub_total, vdata_values, prim_indices)
+
+            if not self.bottom_inner_radius:
+                vertex_cnt += self.create_bottom_cap_triangles(sub_total, vdata_values, prim_indices)
+
+            if self.bottom_thickness:
+                vertex_cnt += self.create_bottom_cap_quads(sub_total, vdata_values, prim_indices)
 
         vertex_cnt += self.create_mantle_quads(vertex_cnt, vdata_values, prim_indices)
 
-        # if self.top_radius and self.segs_tc:
-        if self.segs_tc:
+        if self.segs_tc and self.top_radius > 0:
             sub_total = vertex_cnt
-            vertex_cnt += self.create_top_cap_triangles(sub_total, vdata_values, prim_indices)
-            vertex_cnt += self.create_top_cap_quads(sub_total, vdata_values, prim_indices)
+
+            if not self.top_inner_radius:
+                vertex_cnt += self.create_top_cap_triangles(sub_total, vdata_values, prim_indices)
+
+            if self.top_thickness:
+                vertex_cnt += self.create_top_cap_quads(sub_total, vdata_values, prim_indices)
 
         return vertex_cnt
 
@@ -180,12 +181,8 @@ class PyramidSliceCapGeometry:
         return vertex_cnt
 
 
-class BasicPyramid(PyramidGeometry, PyramidSliceCapGeometry):
-    pass
-
-
-class Cone(BasicPyramid, ProceduralGeometry):
-    """A class for creating cones. Increase the number of corners at the base of a pyramid,
+class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
+    """A class for creating cones by ncreasing the number of corners at the base of a pyramid,
        which has a regular polyhedron as its base, to make it more circular.
 
         Args:
@@ -291,7 +288,7 @@ class Cone(BasicPyramid, ProceduralGeometry):
         n = 0 if cap_inner_radius else 1
         vertex_cnt = 0
 
-        for i in range(n, self.segs_bc + 1 - n):
+        for i in range(n, segs_cap + 1 - n):
             tmp_radius = cap_inner_radius + cap_thickness * (i + n) / segs_cap
 
             for j in range(self.segs_c + 1):
@@ -341,6 +338,9 @@ class Cone(BasicPyramid, ProceduralGeometry):
         return vertex_cnt
 
     def define_variables(self):
+        self.bottom_inner_radius = min(self.bottom_radius, max(0.0, self.bottom_inner_radius))
+        self.top_inner_radius = min(self.top_radius, max(0.0, self.top_inner_radius))
+
         self.bottom_thickness = self.bottom_radius - self.bottom_inner_radius
         self.top_thickness = self.top_radius - self.top_inner_radius
         self.delta_radius = self.top_radius - self.bottom_radius
@@ -361,7 +361,7 @@ class Cone(BasicPyramid, ProceduralGeometry):
                 and (self.bottom_thickness or self.top_thickness):
             vertex_cnt += self.create_slice_cap_quads(vertex_cnt, vdata_values, prim_indices)
 
-        # Create an inner cone to connect to the outer cone.
+        # Create an inner cone (only mantle).
         if self.bottom_inner_radius or self.top_inner_radius:
             cone_maker = Cone(
                 height=self.height,
