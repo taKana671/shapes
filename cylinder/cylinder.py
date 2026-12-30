@@ -203,7 +203,6 @@ class BasicCylinder(CylinderGeometry, CylinderSliceCapGeometry):
                 u = 0.5 + c * 0.5 * _r
                 _direction = -direction if bottom else direction
                 v = 0.5 + s * 0.5 * _direction * _r
-                print(vertex, normal, (u, v))
                 vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
                 vertex_cnt += 1
 

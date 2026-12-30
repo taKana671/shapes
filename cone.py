@@ -186,25 +186,29 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
        which has a regular polyhedron as its base, to make it more circular.
 
         Args:
-            height (float): height of the cone; default is 2.
-            segs_c (int): subdivisions of the mantle along a circular cross-section; mininum is 3; default is 40.
-            segs_a (int): subdivisions of the mantle along the axis of rotation; minimum is 1; default is 2.
-            segs_bottom_cap (int): radial subdivisions of the bottom cap; 0 (no cap); default is 2.
-            segs_top_cap(int): radial subdivisions of the top cap; 0 (no cap); default is 2.
+            height (float): Height of the cone; default is 2.
+            segs_c (int): Subdivisions of the mantle along a circular cross-section; mininum is 3; default is 40.
+            segs_a (int): Subdivisions of the mantle along the axis of rotation; minimum is 1; default is 2.
+            segs_bottom_cap (int): Radial subdivisions of the bottom cap; 0 (no cap); default is 2.
+            segs_top_cap(int): Radial subdivisions of the top cap; 0 (no cap); default is 2.
             slice_deg (float):
-                the angle of the pie slice removed from the cone, in degrees; default is 0.
+                The angle of the pie slice removed from the cone, in degrees; default is 0.
                 0 <= slice_deg <= 360
-            bottom_radius (float): the bottom radius of the cone; greater than 0; default is 1.
-            top_radius (float): the top radius of the cone; greater than or equal to 0; default is 0.
+            bottom_radius (float):
+                The bottom radius of the cone; greater than 0; default is 1.
+                If both bottom_radius and top_radius are 0, both default to 1.0.
+            top_radius (float):
+                The top radius of the cone; greater than or equal to 0; default is 0.
+                If both bottom_radius and top_radius are 0, both default to 1.0.
             bottom_inner_radius (float):
-                the bottom inner radius of the cone.
+                The bottom inner radius of the cone.
                 0 <= bottom_inner_radius <= bottom_radius; default is 0.
             top_inner_radius (float)
-                the top inner radius of the cone.
+                The top inner radius of the cone.
                 0 <= top_inner_radius <= top_radius; default is 0.
-            slice_caps_radial (int): subdivisions of both slice caps, along the radius; 0 (no cap); default is 2.
-            slice_caps_axial (int): subdivisions of both slice caps, along the axis of rotation; ; default is 2.
-            invert (bool): whether or not the geometry should be rendered inside-out; default is False.
+            slice_caps_radial (int): Subdivisions of both slice caps, along the radius; 0 (no cap); default is 2.
+            slice_caps_axial (int): Subdivisions of both slice caps, along the axis of rotation; ; default is 2.
+            invert (bool): Whether or not the geometry should be rendered inside-out; default is False.
     """
 
     def __init__(self, height=2., segs_c=40, segs_a=2, segs_bottom_cap=2, segs_top_cap=2, slice_deg=0.,
@@ -320,13 +324,11 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
 
             for j in range(self.segs_c + 1):
                 angle = self.delta_rad * j + (0. if self.invert else self.slice_rad)
-                x = radius * math.cos(angle)
-                y = radius * math.sin(angle) * direction
-                vertex = Point3(x, y, z)
+                c = math.cos(angle)
+                s = math.sin(angle) * direction
+                vertex = Point3(radius * c, radius * s, z)
 
-                # to prevent the normal from being (0, 0, 0).
-                _radius = self.bottom_radius + delta_radius * i / (self.segs_a + 1)
-                normal = Vec3(x, y, -_radius * delta_radius / self.height).normalized()
+                normal = Vec3(c, s, -delta_radius / self.height).normalized()
                 normal *= direction
 
                 u = j / self.segs_c
@@ -338,6 +340,13 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
         return vertex_cnt
 
     def define_variables(self):
+        self.bottom_radius = max(0.0, self.bottom_radius)
+        self.top_radius = max(0.0, self.top_radius)
+
+        if self.bottom_radius == 0.0 and self.top_radius == 0.0:
+            self.bottom_radius = 1.0
+            self.top_radius = 1.0
+
         self.bottom_inner_radius = min(self.bottom_radius, max(0.0, self.bottom_inner_radius))
         self.top_inner_radius = min(self.top_radius, max(0.0, self.top_inner_radius))
 

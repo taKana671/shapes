@@ -1,4 +1,5 @@
 import array
+import math
 
 import numpy as np
 from panda3d.core import Vec3, Point3, Vec2
@@ -13,10 +14,19 @@ class RandomPolygonalPyramid(PyramidGeometry, ProceduralGeometry):
        vertex coordinates of a specified base plane
 
         Args:
-            vertices: (list or Numpy.ndarray): a list of numpy.ndarray of double; coordinates of the Voronoi vertices.
+            vertices: (list or Numpy.ndarray):
+                Vertex coordinates of the convex polygon forming the base.
+                The following specifications are possible
+                    1. Numpy.ndarray        : array([[x1, y1, 0], [x2, y2, 0],......,[xn, yn, 0]])
+                    2. list                 : [[x1, y1, 0], [x2, y2, 0], ...., [xn, yn, 0]]
+                    3. list of Numpy.ndarray: [array([x1, y1, 0]), array([x2, y2, 0]),......,array([xn, yn, 0])]
             height (float): length of the pyramid, must be greater than 0; default is 2.
-            bottom_ratio (float): Specifies how much to scale the original base area; must be 0 or greater.
-            top_ratio (float): Specifies how much to scale the original top area; must be 0 or greater.
+            bottom_ratio (float):
+                Specifies how much to scale the original base area; must be 0 or greater.
+                If both bottom_ratio and top_ratio are 0, both default to 1.0.
+            top_ratio (float):
+                Specifies how much to scale the original top area; must be 0 or greater.
+                If both bottom_ratio and top_ratio are 0, both default to 1.0.
             bottom_thickness_ratio (float):
                 Specify, on a scale of 0 to 1, what percentage of the bottom radius should be the thickness.
                 If the value is greater than 0 but less than 1, a cavity will form.
@@ -25,10 +35,10 @@ class RandomPolygonalPyramid(PyramidGeometry, ProceduralGeometry):
                 Specify, on a scale of 0 to 1, what percentage of the top radius should be the thickness.
                 If the value is greater than 0 but less than 1, a cavity will form.
                 The top radius is calculated dynamically based on the specified vertices.
-            segs_a (int): subdivisions of the mantle along the axis of rotation; minimum is 1; default is 2.
-            segs_top_cap (int): radial subdivisions of the top cap; minimum = 0; default is 3.
-            segs_bottom_cap (int): radial subdivisions of the bottom cap; minimum = 0; default is 3.
-            invert (bool): whether or not the geometry should be rendered inside-out; default is False.
+            segs_a (int): Subdivisions of the mantle along the axis of rotation; minimum is 1; default is 2.
+            segs_top_cap (int): Radial subdivisions of the top cap; minimum = 0; default is 3.
+            segs_bottom_cap (int): Radial subdivisions of the bottom cap; minimum = 0; default is 3.
+            invert (bool): Whether or not the geometry should be rendered inside-out; default is False.
     """
 
     def __init__(self, vertices, height=2, bottom_ratio=1., top_ratio=0., bottom_thickness_ratio=1.,
@@ -49,8 +59,14 @@ class RandomPolygonalPyramid(PyramidGeometry, ProceduralGeometry):
         self.segs_c = len(self.vertices)
         vertices = np.array(self.vertices)
 
-        # define bottom variables
         self.bottom_ratio = max(0.0, self.bottom_ratio)
+        self.top_ratio = max(0.0, self.top_ratio)
+
+        if self.bottom_ratio == 0.0 and self.top_ratio == 0.0:
+            self.bottom_ratio = 1.0
+            self.top_ratio = 1.0
+
+        # define bottom variables
         bottom_vertices = vertices * self.bottom_ratio
         # When bottom_ratio is 0.0, bottom_vertices becomes an array of zeros.
         # In this case, calc_center_and_radius returns (center=[0, 0], radius=0.0), since the edge lengths are zero,
@@ -67,7 +83,6 @@ class RandomPolygonalPyramid(PyramidGeometry, ProceduralGeometry):
         self.bottom_edge_length = self.calc_perimeter(self.b_shifted_vertices)
 
         # define top variables
-        self.top_ratio = max(0.0, self.top_ratio)
         top_vertices = vertices * self.top_ratio
         top_center, self.top_radius = self.calc_center_and_radius(top_vertices)
         top_center = np.append(top_center, 0.0)
@@ -226,8 +241,12 @@ class RandomPolygonalPyramid(PyramidGeometry, ProceduralGeometry):
                 xy = b_vert[:2] * (1.0 - f) + t_vert[:2] * f
                 vertex = Point3(*xy, z)
 
-                _radius = self.bottom_radius + delta_radius * i / (self.segs_a + 1)
-                normal = Vec3(vertex.x, vertex.y, -_radius * delta_radius / self.height).normalized()
+                ref = b_vert[:2] if self.bottom_ratio >= self.top_ratio else t_vert[:2]
+                r_xy = math.hypot(ref[0], ref[1])
+                ratio = max(self.bottom_ratio, self.top_ratio)
+                # By dividing delta_radius by ratio, ensure a consistent scale ratio and calculate
+                # a normal vector that matches the slope angle regardless of the magnification or orientation.
+                normal = Vec3(ref[0], ref[1], -r_xy * (delta_radius / ratio) / self.height).normalized()
                 normal *= direction
 
                 u = j / self.segs_c
