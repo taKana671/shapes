@@ -68,6 +68,7 @@ classDiagram
   }
 
   class ProceduralGeometry{
+    <<abstract mixin>>
     +create()
     +create_format()
     +get_stride()
@@ -151,7 +152,7 @@ classDiagram
 ```mermaid
 classDiagram
   class ProceduralGeometry{
-
+    <<abstract mixin>>
   }
 
   namespace sphere{
@@ -251,7 +252,7 @@ classDiagram
 ```mermaid
 classDiagram
   class ProceduralGeometry{
-
+    <<abstract mixin>>
   }
 
   namespace box {
@@ -341,13 +342,63 @@ classDiagram
 
 ```
 
+## Cone
+
+```mermaid
+classDiagram
+  class ProceduralGeometry{
+    <<abstract mixin>>
+  }
+  
+  namespace cone {
+    class PyramidGeometry {
+      <<mixin>>
+      +create_bottom_cap_triangles()
+      +create_bottom_cap_quads()
+      +create_mantle_quads()
+      +create_top_cap_triangles()
+      +create_top_cap_quads()
+      +create_pyramid()
+
+    }
+
+    class PyramidSliceCapGeometry {
+      <<mixin>>
+      +create_slice_cap_quads()
+      +create_slice_cap_quad_vertices()
+    }
+
+    class Cone {
+      +\_\_init\_\_()
+      +define_variables()
+      +create_cap_triangles()
+      +create_cap_quad_vertices()
+      +create_mantle_quad_vertices()
+      +get_geom_node()
+    }
+  }
+
+  ProceduralGeometry <|-- Cone
+  PyramidGeometry <|-- Cone 
+  PyramidSliceCapGeometry <|-- Cone
+  
+```
+
 ## Polyhedron
 
 ```mermaid
 classDiagram
 
-  class ProceduralGeometry{
+  class ProceduralGeometry {
+    <<abstract mixin>>
+  }
 
+  class CylinderGeometry {
+    <<mixin>>
+  }
+
+  class PyramidGeometry {
+    <<mixin>>
   }
  
   namespace polyhedron{
@@ -396,7 +447,6 @@ classDiagram
 
   namespace convex-polyhedron{
 
-
     class PolyhedralVertexData {
       <<mixin>>
       +calc_normal_newell()
@@ -405,15 +455,6 @@ classDiagram
       +calc_triangle_area()
       +calc_outward_normal()
       +project_to_uv()
-    }
-    class RandomPolygonalPrism {
-      +\_\_init\_\_()
-      +calc_center_and_radius()
-      +create_cap_triangles()
-      +create_cap_quad_vertices()
-      +create_mantle_quad_vertices()
-      +calc_perimeter()
-      +get_geom_node()
     }
 
     class ConvexPolyhedron {
@@ -433,6 +474,29 @@ classDiagram
       +get_geom_node()
     }
 
+    class PrismatoidVertexData {
+      <<mixin>>
+      +calc_perimeter()
+      +calc_center_and_radius()
+    }
+
+    class RandomPolygonalPrism {
+      +\_\_init\_\_()
+      +define_variables()
+      +create_cap_triangles()
+      +create_cap_quad_vertices()
+      +create_mantle_quad_vertices()
+      +get_geom_node()
+    }
+
+    class RandomPolygonalPyramid {
+      +\_\_init\_\_()
+      +define_variables()
+      +create_cap_triangles()
+      +create_cap_quad_vertices()
+      +create_mantle_quad_vertices()
+      +get_geom_node()
+    }    
   }
 
   namespace composite-solid {
@@ -453,12 +517,12 @@ classDiagram
   TriangleGenerator <|-- _Polyhedron_
   ProceduralGeometry <|-- _Polyhedron_
 
+  _Polyhedron_ <|-- ShatteredSphere
   SphericalVertexData <|-- ShatteredSphere
   PolyhedralVertexData <|-- ShatteredSphere
-  _Polyhedron_ <|-- ShatteredSphere
 
-  SphericalVertexData <|-- SphericalPolyhedron
   _Polyhedron_ <|-- SphericalPolyhedron
+  SphericalVertexData <|-- SphericalPolyhedron
   SphericalPolyhedron <|-- Cubesphere
   SphericalPolyhedron <|-- Icosphere
 
@@ -468,7 +532,12 @@ classDiagram
   ConvexPolyhedron <|-- Dodecahedron
 
   ProceduralGeometry <|-- RandomPolygonalPrism
+  PrismatoidVertexData <|-- RandomPolygonalPrism
   CylinderGeometry <|-- RandomPolygonalPrism
+  
+  ProceduralGeometry <|-- RandomPolygonalPyramid
+  PrismatoidVertexData <|-- RandomPolygonalPyramid
+  PyramidGeometry <|-- RandomPolygonalPyramid
 
 ```
 
@@ -477,7 +546,7 @@ classDiagram
 ```mermaid
 classDiagram
   class ProceduralGeometry{
-
+    <<abstract mixin>>
   }
   
   namespace plane {
@@ -502,22 +571,18 @@ classDiagram
 ```mermaid
 classDiagram
   class ProceduralGeometry{
+    <<abstract mixin>>
+  }
 
+  class BasicCylinder {
+    <<mixin>>
+  }
+
+  class BasicSphere {
+    <<mixin>>
   }
   
   namespace shapes {
-    class Cone {
-      +\_\_init\_\_()
-      +create_bottom_cap_triangles()
-      +create_bottom_cap_quads()
-      +create_mantle_quads()
-      +create_top_cap_triangles()
-      +create_top_cap_quads()
-      +create_slice_cap()
-      +define_variables()
-      +get_geom_node()
-    }
-
     class Torus {
       +\_\_init\_\_()
       +create_mantle()
@@ -590,7 +655,6 @@ classDiagram
   ProceduralGeometry <|-- Ellipsoid
   BasicSphere <|-- Ellipsoid
 
-  ProceduralGeometry <|-- Cone
   ProceduralGeometry <|-- EllipticalPrism
   ProceduralGeometry <|-- Torus
   ProceduralGeometry <|-- RightTriangularPrism
@@ -608,6 +672,7 @@ classDiagram
   }
 
   class ProceduralPoints{
+    <<abstract mixin>>
     +create()
     +create_geom_node()
   }
@@ -615,7 +680,7 @@ classDiagram
   namespace particles {
     class Particles {
       +\_\_init\_\_()
-      *get_geom_node()
+      get_geom_node()
     }
   }
 
