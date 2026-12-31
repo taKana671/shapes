@@ -144,3 +144,70 @@ class ConvexPolyhedron(PolyhedralVertexData, Polyhedron):
 
             indices = (idx := i * 3, idx + 1, idx + 2)
             prim_indices.extend(indices)
+
+
+class PrismatoidVertexData:
+    """A mixin class for calculating radius, center coordinates and circumference.
+    """
+
+    def calc_perimeter(self, vertices):
+        edges = np.diff(vertices, axis=0, append=[vertices[0]])
+        edge_lengths = np.sqrt(np.sum(edges ** 2, axis=1))
+        edge_length = np.sum(edge_lengths)
+        return edge_length
+
+    def calc_center_and_radius(self, vertices, normal_tol=1e-9):
+        """Find the center and radius of an irregular polygon
+            by determining its greatest inscribed circle.
+            Args:
+                vertices (Numpy.ndarray):
+                    Vertex Coordinates of a Polygon.
+                    Numpy.ndarry or list or Numpy.ndarray.
+                normal_tol (float):
+                    Tolerance for checking the determinant of the normal matrix.
+                    Default is 1e-9.
+            Returns:
+                Numpy.ndarry: Center Coordinates. array([x, y])
+                float: radius
+        """
+        pts = np.array(vertices, dtype=float)[:, :2]
+        if len(pts) == 0:
+            return np.zeros(2, dtype=float), 0.0
+
+        # If it's clockwise, align it counterclockwise
+        next_pts = np.roll(pts, -1, axis=0)
+        if np.sum(pts[:, 0] * next_pts[:, 1] - pts[:, 1] * next_pts[:, 0]) < 0:
+            pts = pts[::-1]
+            next_pts = np.roll(pts, -1, axis=0)
+
+        edges = next_pts - pts
+        lengths = np.linalg.norm(edges, axis=1)
+        valid = lengths > 1e-12
+        pts, edges, lengths = pts[valid], edges[valid], lengths[valid]
+
+        if len(pts) < 3:
+            center = np.mean(pts, axis=0) if len(pts) > 0 else np.zeros(2, dtype=float)
+            return center, 0.0
+
+        normals = np.column_stack([-edges[:, 1], edges[:, 0]]) / lengths[:, None]
+        b = np.einsum('ij,ij->i', normals, pts)
+
+        center = np.mean(pts, axis=0)
+        step = np.max(np.ptp(pts, axis=0)) * 0.25
+
+        for _ in range(180):
+            dists = normals @ center - b
+            center += step * normals[np.argmin(dists)]
+            step *= 0.945
+
+        dists = normals @ center - b
+        top3 = np.argsort(dists)[:3]
+        A3 = np.column_stack([normals[top3], -np.ones(3)])
+
+        if abs(np.linalg.det(A3)) > normal_tol:
+            sol = np.linalg.solve(A3, b[top3])
+            if np.all(normals @ sol[:2] - sol[2] >= b - 1e-9) \
+                    and sol[2] >= np.min(dists) - 1e-9:
+                return sol[:2], float(sol[2])
+
+        return center, float(np.min(dists))

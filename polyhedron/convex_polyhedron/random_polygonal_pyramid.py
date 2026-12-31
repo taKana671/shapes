@@ -2,39 +2,39 @@ import array
 import math
 
 import numpy as np
-from panda3d.core import Vec3, Point3, Vec2
+from panda3d.core import Point3, Vec2, Vec3
 
-from ...create_geometry import ProceduralGeometry
 from ...cone import PyramidGeometry
+from .convex_polyhedron import PrismatoidVertexData
+from ...create_geometry import ProceduralGeometry
 
-# PrismatoidData または PrismatoidVertexDataをRandomPolygonalPrismとのmixinにする。
 
-class RandomPolygonalPyramid(PyramidGeometry, ProceduralGeometry):
-    """A class that generates a random polygonal pyramid based on the
-       vertex coordinates of a specified base plane
+class RandomPolygonalPyramid(PyramidGeometry, PrismatoidVertexData, ProceduralGeometry):
+    """A class that generates a random polygonal pyramid based on the specified
+       vertex coordinates of a base plane.
 
         Args:
             vertices: (list or Numpy.ndarray):
                 Vertex coordinates of the convex polygon forming the base.
                 The following specifications are possible
-                    1. Numpy.ndarray        : array([[x1, y1, 0], [x2, y2, 0],......,[xn, yn, 0]])
-                    2. list                 : [[x1, y1, 0], [x2, y2, 0], ...., [xn, yn, 0]]
-                    3. list of Numpy.ndarray: [array([x1, y1, 0]), array([x2, y2, 0]),......,array([xn, yn, 0])]
-            height (float): length of the pyramid, must be greater than 0; default is 2.
+                    1. Numpy.ndarray        : array([[x1, y1, 0], [x2, y2, 0],...,[xn, yn, 0]])
+                    2. list                 : [[x1, y1, 0], [x2, y2, 0], ..., [xn, yn, 0]]
+                    3. list of Numpy.ndarray: [array([x1, y1, 0]), array([x2, y2, 0]),...,array([xn, yn, 0])]
+            height (float): Height of the pyramid, must be greater than 0; default is 2.
             bottom_ratio (float):
-                Specifies how much to scale the original base area; must be 0 or greater.
+                Specifies how much to scale the original base area; must be 0 or greater; default is 1.
                 If both bottom_ratio and top_ratio are 0, both default to 1.0.
             top_ratio (float):
-                Specifies how much to scale the original top area; must be 0 or greater.
+                Specifies how much to scale the original top area; must be 0 or greater; default is 0.
                 If both bottom_ratio and top_ratio are 0, both default to 1.0.
             bottom_thickness_ratio (float):
-                Specify, on a scale of 0 to 1, what percentage of the bottom radius should be the thickness.
-                If the value is greater than 0 but less than 1, a cavity will form.
+                Specify, on a scale of 0 to 1, what percentage of the bottom radius should be the thickness; default is 1.
                 The bottom radius is calculated dynamically based on the specified vertices.
-            top_thickness_ratio (float):
-                Specify, on a scale of 0 to 1, what percentage of the top radius should be the thickness.
                 If the value is greater than 0 but less than 1, a cavity will form.
+            top_thickness_ratio (float):
+                Specify, on a scale of 0 to 1, what percentage of the top radius should be the thickness; default is 1.
                 The top radius is calculated dynamically based on the specified vertices.
+                If the value is greater than 0 but less than 1, a cavity will form.
             segs_a (int): Subdivisions of the mantle along the axis of rotation; minimum is 1; default is 2.
             segs_top_cap (int): Radial subdivisions of the top cap; minimum = 0; default is 3.
             segs_bottom_cap (int): Radial subdivisions of the bottom cap; minimum = 0; default is 3.
@@ -92,62 +92,6 @@ class RandomPolygonalPyramid(PyramidGeometry, ProceduralGeometry):
 
         self.t_shifted_vertices = top_vertices - top_center
         self.t_shifted_vertices = np.vstack([self.t_shifted_vertices, self.t_shifted_vertices[0]])
-
-    def calc_center_and_radius(self, vertices, normal_tol=1e-9):
-        """Find the center and radius of an irregular polygon
-           by determining its greatest inscribed circle.
-            Args:
-                vertices (Numpy.ndarray):
-                    Vertex Coordinates of a Polygon.
-                    Numpy.ndarry or list or Numpy.ndarray.
-                normal_tol (float):
-                    Tolerance for checking the determinant of the normal matrix.
-                    Default is 1e-9.
-            Returns:
-                Numpy.ndarry: Center Coordinates. array([x, y])
-                float: radius
-        """
-        pts = np.array(vertices, dtype=float)[:, :2]
-        if len(pts) == 0:
-            return np.zeros(2, dtype=float), 0.0
-
-        # If it's clockwise, align it counterclockwise
-        next_pts = np.roll(pts, -1, axis=0)
-        if np.sum(pts[:, 0] * next_pts[:, 1] - pts[:, 1] * next_pts[:, 0]) < 0:
-            pts = pts[::-1]
-            next_pts = np.roll(pts, -1, axis=0)
-
-        edges = next_pts - pts
-        lengths = np.linalg.norm(edges, axis=1)
-        valid = lengths > 1e-12
-        pts, edges, lengths = pts[valid], edges[valid], lengths[valid]
-
-        if len(pts) < 3:
-            center = np.mean(pts, axis=0) if len(pts) > 0 else np.zeros(2, dtype=float)
-            return center, 0.0
-
-        normals = np.column_stack([-edges[:, 1], edges[:, 0]]) / lengths[:, None]
-        b = np.einsum('ij,ij->i', normals, pts)
-
-        center = np.mean(pts, axis=0)
-        step = np.max(np.ptp(pts, axis=0)) * 0.25
-
-        for _ in range(180):
-            dists = normals @ center - b
-            center += step * normals[np.argmin(dists)]
-            step *= 0.945
-
-        dists = normals @ center - b
-        top3 = np.argsort(dists)[:3]
-        A3 = np.column_stack([normals[top3], -np.ones(3)])
-
-        if abs(np.linalg.det(A3)) > normal_tol:
-            sol = np.linalg.solve(A3, b[top3])
-            if np.all(normals @ sol[:2] - sol[2] >= b - 1e-9) \
-                    and sol[2] >= np.min(dists) - 1e-9:
-                return sol[:2], float(sol[2])
-
-        return center, float(np.min(dists))
 
     def create_cap_triangles(self, vdata_values, bottom=True):
         direction = -1 if self.invert else 1
@@ -255,12 +199,6 @@ class RandomPolygonalPyramid(PyramidGeometry, ProceduralGeometry):
                 vertex_cnt += 1
 
         return vertex_cnt
-
-    def calc_perimeter(self, vertices):
-        edges = np.diff(vertices, axis=0, append=[vertices[0]])
-        edge_lengths = np.sqrt(np.sum(edges ** 2, axis=1))
-        edge_length = np.sum(edge_lengths)
-        return edge_length
 
     def get_geom_node(self):
         self.define_variables()
