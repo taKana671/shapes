@@ -381,6 +381,8 @@ classDiagram
   ProceduralGeometry <|-- Cone
   PyramidGeometry <|-- Cone 
   PyramidSliceCapGeometry <|-- Cone
+
+  PyramidGeometry <|-- RandomPolygonalPyramid
   
 ```
 
