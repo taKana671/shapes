@@ -182,7 +182,7 @@ class PyramidSliceCapGeometry:
 
 
 class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
-    """A class for creating cones by ncreasing the number of corners at the base of a pyramid,
+    """A class for creating cones by increasing the number of corners at the base of a pyramid,
        which has a regular polyhedron as its base, to make it more circular.
 
         Args:
@@ -196,10 +196,10 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
                 0 <= slice_deg <= 360
             bottom_radius (float):
                 The bottom radius of the cone; greater than 0; default is 1.
-                If both bottom_radius and top_radius are 0, both default to 1.0.
+                If both bottom_radius and top_radius are 0 or less, both default to 1.0.
             top_radius (float):
                 The top radius of the cone; greater than or equal to 0; default is 0.
-                If both bottom_radius and top_radius are 0, both default to 1.0.
+                If both bottom_radius and top_radius are 0 or less, both default to 1.0.
             bottom_inner_radius (float):
                 The bottom inner radius of the cone.
                 0 <= bottom_inner_radius <= bottom_radius; default is 0.
@@ -230,6 +230,23 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
         self.segs_sc_r = slice_caps_radial
         self.segs_sc_a = slice_caps_axial
         self.invert = invert
+
+    def define_variables(self):
+        self.bottom_radius = max(0.0, self.bottom_radius)
+        self.top_radius = max(0.0, self.top_radius)
+
+        if self.bottom_radius == 0.0 and self.top_radius == 0.0:
+            self.bottom_radius = 1.0
+            self.top_radius = 1.0
+
+        self.bottom_inner_radius = min(self.bottom_radius, max(0.0, self.bottom_inner_radius))
+        self.top_inner_radius = min(self.top_radius, max(0.0, self.top_inner_radius))
+
+        self.bottom_thickness = self.bottom_radius - self.bottom_inner_radius
+        self.top_thickness = self.top_radius - self.top_inner_radius
+        self.delta_radius = self.top_radius - self.bottom_radius
+        self.slice_rad = math.pi * self.slice_deg / 180
+        self.delta_rad = math.pi * ((360. - self.slice_deg) / 180.) / self.segs_c
 
     def create_cap_triangles(self, vdata_values, bottom=True):
         # cap triangle vertices
@@ -338,23 +355,6 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
                 vertex_cnt += 1
 
         return vertex_cnt
-
-    def define_variables(self):
-        self.bottom_radius = max(0.0, self.bottom_radius)
-        self.top_radius = max(0.0, self.top_radius)
-
-        if self.bottom_radius == 0.0 and self.top_radius == 0.0:
-            self.bottom_radius = 1.0
-            self.top_radius = 1.0
-
-        self.bottom_inner_radius = min(self.bottom_radius, max(0.0, self.bottom_inner_radius))
-        self.top_inner_radius = min(self.top_radius, max(0.0, self.top_inner_radius))
-
-        self.bottom_thickness = self.bottom_radius - self.bottom_inner_radius
-        self.top_thickness = self.top_radius - self.top_inner_radius
-        self.delta_radius = self.top_radius - self.bottom_radius
-        self.slice_rad = math.pi * self.slice_deg / 180
-        self.delta_rad = math.pi * ((360. - self.slice_deg) / 180.) / self.segs_c
 
     def get_geom_node(self):
         self.define_variables()
