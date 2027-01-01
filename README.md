@@ -1,3 +1,8 @@
+![badge](https://img.shields.io/badge/python-3.13-orange.svg)
+![badge](https://img.shields.io/badge/Panda3D-1.10.16-green.svg)
+![badge](https://img.shields.io/badge/numpy-2.2.6-green.svg)
+
+
 # 3D shapes
 
 Provides the modules to procedurally generate 3D shape models, which can be used when programming 3D games by panda3D.
