@@ -41,10 +41,10 @@ class Plane(ProceduralGeometry):
                 y = start_d + j / self.segs_d * self.depth
                 v = (y + offset_v) / self.depth
 
-                vdata_values.extend(Point3(x, y, 0))
-                vdata_values.extend(self.color)
-                vdata_values.extend(normal)
-                vdata_values.extend((u, v))
+                vertex = Point3(x, y, 0)
+                uv = (u, v)
+
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
             if i > 0:
                 for k in range(self.segs_d):
@@ -98,11 +98,9 @@ class PlaneForTextureAtlas(ProceduralGeometry):
             (self.end_u, self.start_v),
         ]
 
-        for i, (vertex, uv) in enumerate(zip(vertices, uvs)):
-            vdata_values.extend(vertex)
-            vdata_values.extend(self.color)
-            vdata_values.extend(Vec3(vertex).normalized())
-            vdata_values.extend(uv)
+        for vertex, uv in zip(vertices, uvs):
+            normal = Vec3(vertex).normalized()
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         idx = 2
         prim_indices.extend((idx, idx - 2, idx - 1))

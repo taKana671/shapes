@@ -91,7 +91,7 @@ class ShatteredSphere(SphericalVertexData, PolyhedralVertexData, Polyhedron):
                     uv = self.calc_convex_uv(tuple(vert), tuple(self.normal))
 
                 vertex = (vert - self.polyhedron_org_center) * self.scale
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
             indices = (idx := i * 3, idx + 1, idx + 2)
             prim_indices.extend(indices)

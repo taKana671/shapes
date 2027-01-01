@@ -63,10 +63,7 @@ class SphericalPolyhedron(SphericalVertexData, Polyhedron):
                 normal = vert.normalized()
                 vertex = normal * self.scale
 
-                vdata_values.extend(vertex)               # vertex
-                vdata_values.extend(self.color)           # color
-                vdata_values.extend(normal)               # normal
-                vdata_values.extend(uv)                   # uv
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
             indices = (idx := i * 3, idx + 1, idx + 2)
             prim_indices.extend(indices)

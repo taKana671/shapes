@@ -117,7 +117,7 @@ class RandomPolygonalPyramid(PyramidGeometry, PrismatoidVertexData, ProceduralGe
             if i == 0:
                 vertex = Point3(0, 0, height)
                 uv = Vec2(0.5, 0.5)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             vertex = Point3(*shifted_vert[:2] / segs_cap, height)
@@ -126,7 +126,7 @@ class RandomPolygonalPyramid(PyramidGeometry, PrismatoidVertexData, ProceduralGe
             _direction = -direction if bottom else direction
             v = 0.5 + vertex.y / r * 0.5 * _direction / segs_cap
 
-            vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
+            vdata_values.extend([*vertex, *normal, *self.color, *(u, v)])
             vertex_cnt += 1
 
         return vertex_cnt
@@ -165,7 +165,7 @@ class RandomPolygonalPyramid(PyramidGeometry, PrismatoidVertexData, ProceduralGe
                 _direction = -direction if bottom else direction
                 v = 0.5 + vertex.y / r * 0.5 * _direction * _r
 
-                vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
+                vdata_values.extend([*vertex, *normal, *self.color, *(u, v)])
                 vertex_cnt += 1
 
         return vertex_cnt
@@ -195,7 +195,7 @@ class RandomPolygonalPyramid(PyramidGeometry, PrismatoidVertexData, ProceduralGe
 
                 u = j / self.segs_c
                 uv = Vec2(u, v)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
         return vertex_cnt

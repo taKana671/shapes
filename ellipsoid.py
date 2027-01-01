@@ -81,7 +81,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
 
             normal = Vec3(x, y, cap.z).normalized() * direction
             uv = Vec2(i / self.segs_h, v)
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 1
 
@@ -109,7 +109,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
                 u = .5 + .5 * c * _r
                 v = .5 + .5 * s * _direction * _r
                 uv = Vec2(u, v)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
             vertex_cnt += self.segs_h + 1
 
@@ -121,10 +121,9 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
         major_h, _ = self.get_cap_axis(cap)
         direction = -1 if self.invert else 1
         normal = cap.normal * -1 if self.invert else cap.normal
-
         vertex = Point3(0., 0., cap.z)
         uv = Vec2(.5, .5)
-        vdata_values.extend([*vertex, *self.color, *normal, *uv])
+        vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         rj = major_h / cap.segs
         _delta = 0 if self.invert else self.slice_rad
@@ -141,7 +140,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
             v = .5 + .5 * s * _direction / cap.segs
             uv = Vec2(u, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 2
 
@@ -166,7 +165,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
             normal = vertex.normalized() * direction
             uv = Vec2(i / self.segs_h, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 1
 
@@ -224,7 +223,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
                 normal = vertex.normalized() * direction
                 uv = Vec2(j / self.segs_h, v)
 
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             if i > 0:
@@ -270,7 +269,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.semi_minor_axis
                     uv = Vec2(.5, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # Define the main inner vertices of the slice cap quads.
@@ -284,7 +283,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.semi_minor_axis
                     uv = Vec2(u, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # Define the upper inner central vertex of the slice cap.
@@ -292,7 +291,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
                     vertex = inner_verts[-1]
                     v = .5 + .5 * vertex.z / self.minor_axis
                     uv = Vec2(.5, v)
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 index_offset += vertex_cnt
@@ -302,7 +301,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
                 vertex = inner_verts[0]
                 v = .5 + .5 * vertex.z / self.semi_minor_axis
                 uv = Vec2(.5, v)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             for i in range(self.segs_sc):
@@ -315,7 +314,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.semi_minor_axis
                     uv = Vec2(.5, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
                     cnt += 1
 
@@ -332,7 +331,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.semi_minor_axis
                     uv = Vec2(u, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # Define the upper central vertices of the slice cap.
@@ -342,7 +341,7 @@ class Ellipsoid(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.semi_minor_axis
                     uv = Vec2(.5, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
                     cnt += 1
 

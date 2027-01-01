@@ -62,7 +62,7 @@ class CapsuleHemisphere(BasicHemisphere):
             normal = Vec3(x, y, z).normalized() * direction
             uv = Vec2(i / self.segs_h, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 1
 
@@ -81,7 +81,7 @@ class CapsuleHemisphere(BasicHemisphere):
             normal = Vec3(x, y, cap.z).normalized() * direction
             uv = Vec2(i / self.segs_h, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 1
 
@@ -109,7 +109,7 @@ class CapsuleHemisphere(BasicHemisphere):
                 vertex = Point3(x, y, z) + self.center
 
                 uv = Vec2(j / self.segs_h, v)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             if i > 0:
@@ -216,7 +216,7 @@ class CapsuleHemisphere(BasicHemisphere):
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(.5, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # Define the main inner vertices of the slice cap quads.
@@ -229,7 +229,7 @@ class CapsuleHemisphere(BasicHemisphere):
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(u, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # Define the upper inner central vertex of the slice cap.
@@ -237,7 +237,7 @@ class CapsuleHemisphere(BasicHemisphere):
                     vertex = inner_verts[-1] + self.center  # add center.
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(.5, v)
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 index_offset += vertex_cnt
@@ -247,7 +247,7 @@ class CapsuleHemisphere(BasicHemisphere):
                 vertex = inner_verts[0] + self.center  # add center
                 v = .5 + .5 * vertex.z / self.radius
                 uv = Vec2(.5, v)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             for i in range(self.segs_sc):
@@ -259,7 +259,7 @@ class CapsuleHemisphere(BasicHemisphere):
                     vertex = inner_verts[0] + seg_vecs[0] * (i + 1) + self.center  # add center.
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(.5, v)
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
                     cnt += 1
 
@@ -276,7 +276,7 @@ class CapsuleHemisphere(BasicHemisphere):
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(u, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # Define the upper central vertices of the slice cap.
@@ -286,7 +286,7 @@ class CapsuleHemisphere(BasicHemisphere):
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(.5, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
                     cnt += 1
 

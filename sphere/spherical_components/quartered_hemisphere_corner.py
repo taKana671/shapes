@@ -78,7 +78,7 @@ class QuarteredHemisphereCorner(BasicHemisphere):
             normal = Vec3(x, y, z).normalized() * direction
             uv = Vec2(i / self.segs_h, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 1
 
@@ -102,7 +102,7 @@ class QuarteredHemisphereCorner(BasicHemisphere):
             normal = Vec3(x, y, cap.z).normalized() * direction
             uv = Vec2(i / self.segs_h, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 1
 
@@ -133,7 +133,7 @@ class QuarteredHemisphereCorner(BasicHemisphere):
                 vertex = Point3(x, y, z) + self.center
 
                 uv = Vec2(j / self.segs_h, v)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             if i > 0:
