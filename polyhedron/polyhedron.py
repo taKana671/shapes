@@ -46,7 +46,7 @@ class Polyhedron(TriangleGenerator, ProceduralGeometry):
         pass
 
     @abstractmethod
-    def create_polyhedron(vdata_values, prim_indices):
+    def create_polyhedron(self, vdata_values, prim_indices):
         """Define the vertices and vertex order of a polyhedron.
             Args:
                 vdata_values (array.array): vertex data
