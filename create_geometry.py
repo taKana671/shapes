@@ -38,7 +38,7 @@ class ProceduralGeometry(AbstractGeometry):
         arr_format = GeomVertexArrayFormat()
         arr_format.add_column('vertex', 3, Geom.NTFloat32, Geom.CPoint)
         arr_format.add_column('color', 4, Geom.NTFloat32, Geom.CColor)
-        arr_format.add_column('normal', 3, Geom.NTFloat32, Geom.CColor)
+        arr_format.add_column('normal', 3, Geom.NTFloat32, Geom.CNormal)
         arr_format.add_column('texcoord', 2, Geom.NTFloat32, Geom.CTexcoord)
 
         fmt = GeomVertexFormat.register_format(arr_format)
