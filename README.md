@@ -44,7 +44,7 @@ By recalculating the UVs using the following site as a reference, I was able to 
 
 # Usage of modules
 
-* There are 15 classes, including Cylinder, Sphere, Box, Torus, Cone, Plane, Capsule, Icosphere, Cubesphere and so on, but they all have the same usage.
+* There are classes, including Cylinder, Sphere, Box, Torus, Cone, Plane, Capsule, Icosphere, Cubesphere and so on, but they almost all have the same usage.
 * Instantiate and call create method.
 * When instantiating, change parameters as necessary.
 * Returnd model is a NodePath of Panda3D.
@@ -56,6 +56,11 @@ model = box_maker.create()
 ```
 
 # Class Diagram
+
+The diagrams below illustrate the inheritance hierarchies and composition relationships across the geometry classes, organized by shape category:
+- Solid arrows (<|--): Inheritance from base classes or mixins.
+- Dashed arrows (..>): Composition / instantiation of helper part classes (create and use).
+- Stereotypes: \<\<abstract\>\> indicates an abstract base class, \<\<abstract mixin\>\> indicates a mixin with abstract methods, and \<\<mixin\>\> indicates a reusable behavior mixin.
 
 ## Cylinder
 
@@ -239,7 +244,7 @@ classDiagram
 
   SphereGeometry <|-- BasicHemisphere
   BasicHemisphere <|-- CapsuleHemisphere
-  BasicHemisphere <-- QuarteredHemisphereCorner
+  BasicHemisphere <|-- QuarteredHemisphereCorner
 
   BasicRoundedBox ..> QuarteredHemisphereCorner : create and use
   Capsule ..> CapsuleHemisphere : create and use
@@ -690,4 +695,40 @@ classDiagram
   ProceduralPoints <|-- Particles   
 ```
 
+# Module Structure
 
+The table below outlines the package layout and the roles of the classes within each module, ranging from abstract base classes and mixins to concrete geometry implementations.
+
+
+| Dir | File Name | Included Classes | Notes |
+| :--- | :--- | :--- | :--- |
+| `cylinder` | `cylinder.py` | `CylinderGeometry`, `CylinderSliceCapGeometry`, `BasicCylinder`, `Cylinder` | Mixins and concrete class. |
+| `cylinder.cylindrical_components` | `quartered_cylindrical_edges.py` | `VerticalRoundedEdge`, `HorizontalRoundedEdge` | Concrete part classes. |
+| `polyhedron` | `polyhedron.py` | `TriangleGenerator`, `Polyhedron` | Mixin and abstract base class. | 
+| `polyhedron.composite_solid` | `shattered_sphere.py` | `ShatteredSphere` | Concrete class. |
+| `polyhedron.convex_polyhedron` | `convex_polyhedron.py` | `PolyhedralVertexData`, `ConvexPolyhedron`, `PrismatoidVertexData` | Mixins and abstract mixin. |
+| `polyhedron.convex_polyhedron` | `dodecahedron.py` | `Dodecahedron` | Concrete class. |
+| `polyhedron.convex_polyhedron` | `random_convex_polyhedron.py` | `RandomConvexPolyhedron` | Concrete class. |
+| `polyhedron.convex_polyhedron` | `random_polygonal_prism.py` | `RandomPolygonalPrism` | Concrete class. |
+| `polyhedron.convex_polyhedron` | `random_polygonal_pyramid.py` | `RandomPolygonalPyramid` | Concrete class. |
+| `polyhedron.spherical_polyhedron` | `cubesphere.py` | `Cubesphere` | Concrete class. |
+| `polyhedron.spherical_polyhedron` | `icosphere.py` | `Icosphere` | Concrete class. |
+| `polyhedron.spherical_polyhedron` | `spherical_polyhedron.py` | `SphericalVertexData`, `SphericalPolyhedron` | Mixin and abstract mixin. |
+| `rounded_box` | `capsule_prism.py` | `CapsulePrism` | Concrete class. |
+| `rounded_box` | `rounded_box.py` | `Sides`, `BasicRoundedBox` | Enum class and mixin. |
+| `rounded_box` | `rounded_corner_box.py` | `RoundedCornerBox` | Concrete class. |
+| `rounded_box` | `rounded_edge_box.py` | `RoundedEdgeBox`, `MatchSide` | Concrete class and its helper class. |
+| `sphere` | `sphere.py` | `SphereGeometry`, `SphereCapGeometry`, `BasicSphere`, `Sphere` | Mixins and concrete class. |
+| `sphere.spherical_components` | `capsule_hemisphere.py` | `CapsuleHemisphere` | Concrete part class. |
+| `sphere.spherical_components` | `hemisphere.py` | `BasicHemisphere` | Mixin class. |
+| `sphere.spherical_components` | `quartered_hemisphere_corner.py` | `QuarteredHemisphereCorner` | Concrete part class. |
+| `.` | `box.py` | `BasicBox`, `Box` | Mixin and concrete class. |
+| `.` | `capsule.py` | `Capsule` | Concrete class. |
+| `.` | `cone.py` | `PyramidGeometry`, `PyramidSliceCapGeometry`, `Cone` | Mixins and concrete class. | 
+| `.` | `create_geometry.py` | `AbstractGeometry`, `ProceduralGeometry`, `ProceduralPoints` | Abstract base class and abstract mixins. |
+| `.` | `ellipsoid.py` | `Ellipsoid` | Concrete class. |
+| `.` | `elliptical_prism.py` | `EllipticalPrism` | Concrete class. |
+| `.` | `particles.py` | `Particles` | Concrete class. |
+| `.` | `plane.py` | `Plane`, `PlaneForTextureAtlas` | Concrete classes. |
+| `.` | `right_triangular_prism.py` | `RightTriangularPrism` | Concrete class. |
+| `.` | `torus.py` | `Torus` | Concrete class. |
