@@ -11,13 +11,12 @@ class CylinderGeometry:
     def create_bottom_cap_triangles(self, index_offset, vdata_values, prim_indices):
         vertex_cnt = 0
 
-        if not self.inner_radius:
-            # bottom cap center and triangle vertices
-            vertex_cnt += self.create_cap_triangles(vdata_values)
+        # bottom cap center and triangle vertices
+        vertex_cnt += self.create_cap_triangles(vdata_values)
 
-            # the vertex order of the bottom cap triangles
-            for i in range(index_offset + 1, index_offset + self.segs_c + 1):
-                prim_indices.extend((index_offset, i + 1, i))
+        # the vertex order of the bottom cap triangles
+        for i in range(index_offset + 1, index_offset + self.segs_c + 1):
+            prim_indices.extend((index_offset, i + 1, i))
 
         return vertex_cnt
 
@@ -61,13 +60,12 @@ class CylinderGeometry:
     def create_top_cap_triangles(self, index_offset, vdata_values, prim_indices):
         vertex_cnt = 0
 
-        if not self.inner_radius:
-            # top cap center and triangle vertices
-            vertex_cnt += self.create_cap_triangles(vdata_values, bottom=False)
+        # top cap center and triangle vertices
+        vertex_cnt += self.create_cap_triangles(vdata_values, bottom=False)
 
-            # the vertex order of the top cap triangles
-            for i in range(index_offset + 1, index_offset + self.segs_c + 1):
-                prim_indices.extend((index_offset, i, i + 1))
+        # the vertex order of the top cap triangles
+        for i in range(index_offset + 1, index_offset + self.segs_c + 1):
+            prim_indices.extend((index_offset, i, i + 1))
 
         return vertex_cnt
 
@@ -93,14 +91,20 @@ class CylinderGeometry:
     def create_cylinder(self, vertex_cnt, vdata_values, prim_indices):
         if self.segs_bc:
             sub_total = vertex_cnt
-            vertex_cnt += self.create_bottom_cap_triangles(sub_total, vdata_values, prim_indices)
+
+            if not self.inner_radius:
+                vertex_cnt += self.create_bottom_cap_triangles(sub_total, vdata_values, prim_indices)
+
             vertex_cnt += self.create_bottom_cap_quads(sub_total, vdata_values, prim_indices)
 
         vertex_cnt += self.create_mantle_quads(vertex_cnt, vdata_values, prim_indices)
 
         if self.segs_tc:
             sub_total = vertex_cnt
-            vertex_cnt += self.create_top_cap_triangles(sub_total, vdata_values, prim_indices)
+
+            if not self.inner_radius:
+                vertex_cnt += self.create_top_cap_triangles(sub_total, vdata_values, prim_indices)
+
             vertex_cnt += self.create_top_cap_quads(sub_total, vdata_values, prim_indices)
 
         return vertex_cnt
@@ -116,7 +120,7 @@ class CylinderSliceCapGeometry:
             vertex_cnt += self.create_slice_cap_quad_vertices(vdata_values, is_start)
 
             # the vertex order of the slice cap quads
-            for i in range(self.segs_sc_a):
+            for _ in range(self.segs_sc_a):
                 for j in range(self.segs_sc_r):
                     vi1 = index_offset + j
                     vi2 = vi1 + self.segs_sc_r + 1
@@ -139,6 +143,9 @@ class CylinderSliceCapGeometry:
 class BasicCylinder(CylinderGeometry, CylinderSliceCapGeometry):
 
     def define_variables(self):
+        self.radius = self.radius if self.radius > 0.0 else 1.0
+        self.inner_radius = min(self.radius, max(0.0, self.inner_radius))
+
         self.thickness = self.radius - self.inner_radius
         self.slice_rad = math.pi * self.ring_slice_deg / 180
         self.delta_rad = math.pi * ((360 - self.ring_slice_deg) / 180) / self.segs_c
@@ -203,7 +210,6 @@ class BasicCylinder(CylinderGeometry, CylinderSliceCapGeometry):
                 u = 0.5 + c * 0.5 * _r
                 _direction = -direction if bottom else direction
                 v = 0.5 + s * 0.5 * _direction * _r
-
                 vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
                 vertex_cnt += 1
 

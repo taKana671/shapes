@@ -3,97 +3,57 @@ import array
 import numpy as np
 from panda3d.core import Vec3, Point3, Vec2
 
+from .convex_polyhedron import PrismatoidVertexData
 from ...create_geometry import ProceduralGeometry
 from ...cylinder import CylinderGeometry
 
 
-class RandomPolygonalPrism(CylinderGeometry, ProceduralGeometry):
-    """A class to create a prism from 3D vertex coordinates of a convex polygonal base with height 0.
+class RandomPolygonalPrism(CylinderGeometry, PrismatoidVertexData, ProceduralGeometry):
+    """A class that generates a random polygonal prism based on the specified
+       vertex coordinates of a base plane.
 
         Args:
-            vertices: (list): a list of numpy.ndarray of double; coordinates of the Voronoi vertices.
-            thickness (float):
-                radial offset of inner cylinder;
-                results in a straight tube with an inner radius equal to radius minus thickness;
-                must be in [0., radius] range; default is 0.0.
-            height (float): length of the cylinder, greater than 0; default is 1.
-            segs_a (int): subdivisions of the mantle along the axis of rotation; minimum is 1; default is 2.
-            segs_top_cap (int): radial subdivisions of the top cap; minimum = 0; default is 3.
-            segs_bottom_cap (int): radial subdivisions of the bottom cap; minimum = 0; default is 3.
-            invert (bool): whether or not the geometry should be rendered inside-out; default is False.
+            vertices: (list):
+                Vertex coordinates of the convex polygon forming the base.
+                The following specifications are possible
+                    1. Numpy.ndarray        : array([[x1, y1, 0], [x2, y2, 0],...,[xn, yn, 0]])
+                    2. list                 : [[x1, y1, 0], [x2, y2, 0], ..., [xn, yn, 0]]
+                    3. list of Numpy.ndarray: [array([x1, y1, 0]), array([x2, y2, 0]),...,array([xn, yn, 0])]
+            thickness_ratio:
+                Specify, on a scale of 0 to 1, what percentage of the radius should be the thickness; default is 1.
+                The radius is calculated dynamically based on the specified vertices.
+                If a value less than 0 is specified, default to 0; if a value greater than 1 is specified, default to 1.
+            height (float): The height of the prism; must be greater than 0; default is 1.
+            segs_a (int): Subdivisions of the mantle along the axis of rotation; minimum is 1; default is 2.
+            segs_top_cap (int): Radial subdivisions of the top cap; minimum = 0; default is 3.
+            segs_bottom_cap (int): Radial subdivisions of the bottom cap; minimum = 0; default is 3.
+            invert (bool): Whether or not the geometry should be rendered inside-out; default is False.
     """
 
-    def __init__(self, vertices, thickness=0.0, height=1, segs_a=2, segs_top_cap=3, segs_bottom_cap=3, invert=False):
+    def __init__(self, vertices, thickness_ratio=1., height=1., segs_a=2,
+                 segs_top_cap=3, segs_bottom_cap=3, invert=False):
         self.color = (1, 1, 1, 1)
         self.vertices = vertices
-        self.segs_c = len(self.vertices)
-
-        center, self.radius = self.calc_center_and_radius(self.vertices)
-        self.center = np.append(center, 0)
-
-        self.thickness = self.radius if not thickness else max(0, min(self.radius, thickness))
-        self.inner_radius = self.radius - self.thickness
-
+        self.thickness_ratio = thickness_ratio
         self.height = height
         self.segs_a = segs_a
         self.segs_tc = segs_top_cap
         self.segs_bc = segs_bottom_cap
         self.invert = invert
 
-        self.shifted_vertices = [v - self.center for v in self.vertices + self.vertices[:1]]
-        self.edge_length, self.edge_lengths = self.calc_perimeter()
+    def define_variables(self):
+        self.segs_c = len(self.vertices)
+        vertices = np.array(self.vertices)
 
-    def calc_center_and_radius(self, vertices):
-        """Find the center and radius of an irregular polygon
-           by determining its greatest inscribed circle.
-            Args:
-                vertices (Numpy.ndarray):
-                    Vertex Coordinates of a Polygon.
-                    Numpy.ndarry or list or Numpy.ndarray.
-            Returns:
-                Numpy.ndarry: Center Coordinates. array([x, y])
-                float: radius
-        """
-        pts = np.array(vertices, dtype=float)[:, :2]
-        if len(pts) == 0:
-            return np.zeros(2, dtype=float), 0.0
+        center, self.radius = self.calc_center_and_radius(vertices)
+        self.center = np.append(center, 0)
 
-        # If it's clockwise, align it counterclockwise
-        next_pts = np.roll(pts, -1, axis=0)
-        if np.sum(pts[:, 0] * next_pts[:, 1] - pts[:, 1] * next_pts[:, 0]) < 0:
-            pts = pts[::-1]
-            next_pts = np.roll(pts, -1, axis=0)
+        self.thickness = self.radius * max(0, min(1, self.thickness_ratio))
+        self.inner_radius = self.radius - self.thickness
 
-        edges = next_pts - pts
-        lengths = np.linalg.norm(edges, axis=1)
-        valid = lengths > 1e-12
-        pts, edges, lengths = pts[valid], edges[valid], lengths[valid]
-
-        if len(pts) < 3:
-            return np.mean(pts, axis=0), 0.0
-
-        normals = np.column_stack([-edges[:, 1], edges[:, 0]]) / lengths[:, None]
-        b = np.einsum('ij,ij->i', normals, pts)
-
-        center = np.mean(pts, axis=0)
-        step = np.max(np.ptp(pts, axis=0)) * 0.25
-
-        for _ in range(180):
-            dists = normals @ center - b
-            center += step * normals[np.argmin(dists)]
-            step *= 0.945
-
-        dists = normals @ center - b
-        top3 = np.argsort(dists)[:3]
-        A3 = np.column_stack([normals[top3], -np.ones(3)])
-
-        if abs(np.linalg.det(A3)) > 1e-9:
-            sol = np.linalg.solve(A3, b[top3])
-            if np.all(normals @ sol[:2] - sol[2] >= b - 1e-9) \
-                    and sol[2] >= np.min(dists) - 1e-9:
-                return sol[:2], float(sol[2])
-
-        return center, float(np.min(dists))
+        self.shifted_vertices = vertices - self.center
+        self.shifted_vertices = np.vstack([self.shifted_vertices, self.shifted_vertices[0]])
+        self.edge_length = self.calc_perimeter(self.shifted_vertices)
 
     def create_cap_triangles(self, vdata_values, bottom=True):
         normal = Vec3(0, 0, 1) if self.invert else Vec3(0, 0, -1)
@@ -159,18 +119,15 @@ class RandomPolygonalPrism(CylinderGeometry, ProceduralGeometry):
 
         # mantle quad vertices
         for i in range(self.segs_a + 1):
-            z = self.height * i / self.segs_a
-            v = i / self.segs_a
-            total_edge_length = 0
+            f = i / self.segs_a
+            z = self.height * f
+            v = f
 
             for j, shifted_vert in enumerate(self.shifted_vertices):
                 vertex = Point3(*shifted_vert[:2], z)
                 normal = Vec3(vertex.x, vertex.y, 0.0).normalized() * direction
 
-                if j > 0:
-                    total_edge_length += self.edge_lengths[j - 1]
-
-                u = total_edge_length / self.edge_length
+                u = j / self.segs_c
                 uv = Vec2(u, v)
 
                 vdata_values.extend([*vertex, *self.color, *normal, *uv])
@@ -178,13 +135,9 @@ class RandomPolygonalPrism(CylinderGeometry, ProceduralGeometry):
 
         return vertex_cnt
 
-    def calc_perimeter(self):
-        edges = np.diff(self.vertices, axis=0, append=[self.vertices[0]])
-        edge_lengths = np.sqrt(np.sum(edges ** 2, axis=1))
-        edge_length = np.sum(edge_lengths)
-        return edge_length, edge_lengths
-
     def get_geom_node(self):
+        self.define_variables()
+
         # Create an outer cylinder.
         vdata_values = array.array('f', [])
         prim_indices = array.array('I', [])
@@ -193,8 +146,8 @@ class RandomPolygonalPrism(CylinderGeometry, ProceduralGeometry):
 
         if self.inner_radius:
             cylinder_maker = RandomPolygonalPrism(
-                vertices=[v * (self.inner_radius / self.radius) for v in self.vertices],
-                thickness=0.0,
+                vertices=np.array(self.vertices) * (self.inner_radius / self.radius),
+                thickness_ratio=1.0,
                 height=self.height,
                 segs_a=self.segs_a,
                 segs_top_cap=0,

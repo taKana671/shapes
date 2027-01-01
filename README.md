@@ -44,7 +44,7 @@ By recalculating the UVs using the following site as a reference, I was able to 
 
 # Usage of modules
 
-* There are 15 classes, including Cylinder, Sphere, Box, Torus, Cone, Plane, Capsule, Icosphere, Cubesphere and so on, but they all have the same usage.
+* There are classes, including Cylinder, Sphere, Box, Torus, Cone, Plane, Capsule, Icosphere, Cubesphere and so on, but they almost all have the same usage.
 * Instantiate and call create method.
 * When instantiating, change parameters as necessary.
 * Returnd model is a NodePath of Panda3D.
@@ -57,6 +57,11 @@ model = box_maker.create()
 
 # Class Diagram
 
+The diagrams below illustrate the inheritance hierarchies and composition relationships across the geometry classes, organized by shape category:
+- Solid arrows (<|--): Inheritance from base classes or mixins.
+- Dashed arrows (..>): Composition / instantiation of helper part classes (create and use).
+- Stereotypes: \<\<abstract\>\> indicates an abstract base class, \<\<abstract mixin\>\> indicates a mixin with abstract methods, and \<\<mixin\>\> indicates a reusable behavior mixin.
+
 ## Cylinder
 
 ```mermaid
@@ -68,6 +73,7 @@ classDiagram
   }
 
   class ProceduralGeometry{
+    <<abstract mixin>>
     +create()
     +create_format()
     +get_stride()
@@ -151,7 +157,7 @@ classDiagram
 ```mermaid
 classDiagram
   class ProceduralGeometry{
-
+    <<abstract mixin>>
   }
 
   namespace sphere{
@@ -238,7 +244,7 @@ classDiagram
 
   SphereGeometry <|-- BasicHemisphere
   BasicHemisphere <|-- CapsuleHemisphere
-  BasicHemisphere <-- QuarteredHemisphereCorner
+  BasicHemisphere <|-- QuarteredHemisphereCorner
 
   BasicRoundedBox ..> QuarteredHemisphereCorner : create and use
   Capsule ..> CapsuleHemisphere : create and use
@@ -251,7 +257,7 @@ classDiagram
 ```mermaid
 classDiagram
   class ProceduralGeometry{
-
+    <<abstract mixin>>
   }
 
   namespace box {
@@ -341,13 +347,65 @@ classDiagram
 
 ```
 
+## Cone
+
+```mermaid
+classDiagram
+  class ProceduralGeometry{
+    <<abstract mixin>>
+  }
+  
+  namespace cone {
+    class PyramidGeometry {
+      <<mixin>>
+      +create_bottom_cap_triangles()
+      +create_bottom_cap_quads()
+      +create_mantle_quads()
+      +create_top_cap_triangles()
+      +create_top_cap_quads()
+      +create_pyramid()
+
+    }
+
+    class PyramidSliceCapGeometry {
+      <<mixin>>
+      +create_slice_cap_quads()
+      +create_slice_cap_quad_vertices()
+    }
+
+    class Cone {
+      +\_\_init\_\_()
+      +define_variables()
+      +create_cap_triangles()
+      +create_cap_quad_vertices()
+      +create_mantle_quad_vertices()
+      +get_geom_node()
+    }
+  }
+
+  ProceduralGeometry <|-- Cone
+  PyramidGeometry <|-- Cone 
+  PyramidSliceCapGeometry <|-- Cone
+
+  PyramidGeometry <|-- RandomPolygonalPyramid
+  
+```
+
 ## Polyhedron
 
 ```mermaid
 classDiagram
 
-  class ProceduralGeometry{
+  class ProceduralGeometry {
+    <<abstract mixin>>
+  }
 
+  class CylinderGeometry {
+    <<mixin>>
+  }
+
+  class PyramidGeometry {
+    <<mixin>>
   }
  
   namespace polyhedron{
@@ -396,7 +454,6 @@ classDiagram
 
   namespace convex-polyhedron{
 
-
     class PolyhedralVertexData {
       <<mixin>>
       +calc_normal_newell()
@@ -405,15 +462,6 @@ classDiagram
       +calc_triangle_area()
       +calc_outward_normal()
       +project_to_uv()
-    }
-    class RandomPolygonalPrism {
-      +\_\_init\_\_()
-      +calc_center_and_radius()
-      +create_cap_triangles()
-      +create_cap_quad_vertices()
-      +create_mantle_quad_vertices()
-      +calc_perimeter()
-      +get_geom_node()
     }
 
     class ConvexPolyhedron {
@@ -433,6 +481,29 @@ classDiagram
       +get_geom_node()
     }
 
+    class PrismatoidVertexData {
+      <<mixin>>
+      +calc_perimeter()
+      +calc_center_and_radius()
+    }
+
+    class RandomPolygonalPrism {
+      +\_\_init\_\_()
+      +define_variables()
+      +create_cap_triangles()
+      +create_cap_quad_vertices()
+      +create_mantle_quad_vertices()
+      +get_geom_node()
+    }
+
+    class RandomPolygonalPyramid {
+      +\_\_init\_\_()
+      +define_variables()
+      +create_cap_triangles()
+      +create_cap_quad_vertices()
+      +create_mantle_quad_vertices()
+      +get_geom_node()
+    }    
   }
 
   namespace composite-solid {
@@ -453,12 +524,12 @@ classDiagram
   TriangleGenerator <|-- _Polyhedron_
   ProceduralGeometry <|-- _Polyhedron_
 
+  _Polyhedron_ <|-- ShatteredSphere
   SphericalVertexData <|-- ShatteredSphere
   PolyhedralVertexData <|-- ShatteredSphere
-  _Polyhedron_ <|-- ShatteredSphere
 
-  SphericalVertexData <|-- SphericalPolyhedron
   _Polyhedron_ <|-- SphericalPolyhedron
+  SphericalVertexData <|-- SphericalPolyhedron
   SphericalPolyhedron <|-- Cubesphere
   SphericalPolyhedron <|-- Icosphere
 
@@ -468,7 +539,12 @@ classDiagram
   ConvexPolyhedron <|-- Dodecahedron
 
   ProceduralGeometry <|-- RandomPolygonalPrism
+  PrismatoidVertexData <|-- RandomPolygonalPrism
   CylinderGeometry <|-- RandomPolygonalPrism
+  
+  ProceduralGeometry <|-- RandomPolygonalPyramid
+  PrismatoidVertexData <|-- RandomPolygonalPyramid
+  PyramidGeometry <|-- RandomPolygonalPyramid
 
 ```
 
@@ -477,7 +553,7 @@ classDiagram
 ```mermaid
 classDiagram
   class ProceduralGeometry{
-
+    <<abstract mixin>>
   }
   
   namespace plane {
@@ -502,22 +578,18 @@ classDiagram
 ```mermaid
 classDiagram
   class ProceduralGeometry{
+    <<abstract mixin>>
+  }
 
+  class BasicCylinder {
+    <<mixin>>
+  }
+
+  class BasicSphere {
+    <<mixin>>
   }
   
   namespace shapes {
-    class Cone {
-      +\_\_init\_\_()
-      +create_bottom_cap_triangles()
-      +create_bottom_cap_quads()
-      +create_mantle_quads()
-      +create_top_cap_triangles()
-      +create_top_cap_quads()
-      +create_slice_cap()
-      +define_variables()
-      +get_geom_node()
-    }
-
     class Torus {
       +\_\_init\_\_()
       +create_mantle()
@@ -590,7 +662,6 @@ classDiagram
   ProceduralGeometry <|-- Ellipsoid
   BasicSphere <|-- Ellipsoid
 
-  ProceduralGeometry <|-- Cone
   ProceduralGeometry <|-- EllipticalPrism
   ProceduralGeometry <|-- Torus
   ProceduralGeometry <|-- RightTriangularPrism
@@ -608,6 +679,7 @@ classDiagram
   }
 
   class ProceduralPoints{
+    <<abstract mixin>>
     +create()
     +create_geom_node()
   }
@@ -615,7 +687,7 @@ classDiagram
   namespace particles {
     class Particles {
       +\_\_init\_\_()
-      *get_geom_node()
+      get_geom_node()
     }
   }
 
@@ -623,4 +695,40 @@ classDiagram
   ProceduralPoints <|-- Particles   
 ```
 
+# Module Structure
 
+The table below outlines the package layout and the roles of the classes within each module, ranging from abstract base classes and mixins to concrete geometry implementations.
+
+
+| Dir | File Name | Included Classes | Notes |
+| :--- | :--- | :--- | :--- |
+| `cylinder` | `cylinder.py` | `CylinderGeometry`, `CylinderSliceCapGeometry`, `BasicCylinder`, `Cylinder` | Mixins and concrete class. |
+| `cylinder.cylindrical_components` | `quartered_cylindrical_edges.py` | `VerticalRoundedEdge`, `HorizontalRoundedEdge` | Concrete part classes. |
+| `polyhedron` | `polyhedron.py` | `TriangleGenerator`, `Polyhedron` | Mixin and abstract base class. | 
+| `polyhedron.composite_solid` | `shattered_sphere.py` | `ShatteredSphere` | Concrete class. |
+| `polyhedron.convex_polyhedron` | `convex_polyhedron.py` | `PolyhedralVertexData`, `ConvexPolyhedron`, `PrismatoidVertexData` | Mixins and abstract mixin. |
+| `polyhedron.convex_polyhedron` | `dodecahedron.py` | `Dodecahedron` | Concrete class. |
+| `polyhedron.convex_polyhedron` | `random_convex_polyhedron.py` | `RandomConvexPolyhedron` | Concrete class. |
+| `polyhedron.convex_polyhedron` | `random_polygonal_prism.py` | `RandomPolygonalPrism` | Concrete class. |
+| `polyhedron.convex_polyhedron` | `random_polygonal_pyramid.py` | `RandomPolygonalPyramid` | Concrete class. |
+| `polyhedron.spherical_polyhedron` | `cubesphere.py` | `Cubesphere` | Concrete class. |
+| `polyhedron.spherical_polyhedron` | `icosphere.py` | `Icosphere` | Concrete class. |
+| `polyhedron.spherical_polyhedron` | `spherical_polyhedron.py` | `SphericalVertexData`, `SphericalPolyhedron` | Mixin and abstract mixin. |
+| `rounded_box` | `capsule_prism.py` | `CapsulePrism` | Concrete class. |
+| `rounded_box` | `rounded_box.py` | `Sides`, `BasicRoundedBox` | Enum class and mixin. |
+| `rounded_box` | `rounded_corner_box.py` | `RoundedCornerBox` | Concrete class. |
+| `rounded_box` | `rounded_edge_box.py` | `RoundedEdgeBox`, `MatchSide` | Concrete class and its helper class. |
+| `sphere` | `sphere.py` | `SphereGeometry`, `SphereCapGeometry`, `BasicSphere`, `Sphere` | Mixins and concrete class. |
+| `sphere.spherical_components` | `capsule_hemisphere.py` | `CapsuleHemisphere` | Concrete part class. |
+| `sphere.spherical_components` | `hemisphere.py` | `BasicHemisphere` | Mixin class. |
+| `sphere.spherical_components` | `quartered_hemisphere_corner.py` | `QuarteredHemisphereCorner` | Concrete part class. |
+| `.` | `box.py` | `BasicBox`, `Box` | Mixin and concrete class. |
+| `.` | `capsule.py` | `Capsule` | Concrete class. |
+| `.` | `cone.py` | `PyramidGeometry`, `PyramidSliceCapGeometry`, `Cone` | Mixins and concrete class. | 
+| `.` | `create_geometry.py` | `AbstractGeometry`, `ProceduralGeometry`, `ProceduralPoints` | Abstract base class and abstract mixins. |
+| `.` | `ellipsoid.py` | `Ellipsoid` | Concrete class. |
+| `.` | `elliptical_prism.py` | `EllipticalPrism` | Concrete class. |
+| `.` | `particles.py` | `Particles` | Concrete class. |
+| `.` | `plane.py` | `Plane`, `PlaneForTextureAtlas` | Concrete classes. |
+| `.` | `right_triangular_prism.py` | `RightTriangularPrism` | Concrete class. |
+| `.` | `torus.py` | `Torus` | Concrete class. |
