@@ -78,7 +78,7 @@ class Torus(ProceduralGeometry):
                 normal = Vec3(nx, ny, z).normalized() * direction
                 v = 1.0 - j / self.segs_s
 
-                vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
+                vdata_values.extend([*vertex, *normal, *self.color, *(u, v)])
                 vertex_cnt += 1
 
         # the vertex order of the mantle quads
@@ -121,7 +121,7 @@ class Torus(ProceduralGeometry):
                     vertex = Point3(self.ring_radius * c_h, self.ring_radius * s_h, 0)
 
                 uv = Vec2(0.5, 0.5)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
                 radius = self.section_radius / segs_sc
@@ -140,7 +140,7 @@ class Torus(ProceduralGeometry):
                     v = 0.5 + 0.5 * s / segs_sc
                     uv = Vec2(u, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # the vertex order of the ring cap triangles
@@ -169,7 +169,7 @@ class Torus(ProceduralGeometry):
                     v = .5 + .5 * z / self.section_radius
                     uv = Vec2(u, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
             # the vertex order of the ring cap quads
@@ -243,7 +243,7 @@ class Torus(ProceduralGeometry):
                     if not is_start:
                         v = 1.0 - v
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
+                    vdata_values.extend([*vertex, *normal, *self.color, *(u, v)])
                     vertex_cnt += 1
 
             for i in range(self.segs_r):

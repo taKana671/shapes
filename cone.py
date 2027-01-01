@@ -175,7 +175,7 @@ class PyramidSliceCapGeometry:
                 u = .5 + coef * r / max_radius * -1 * direction
                 uv = Vec2(u, f)
 
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
         return vertex_cnt
@@ -270,7 +270,7 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
             if i == 0:
                 uv = Vec2(.5, .5)
                 vertex = Point3(0, 0, height)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             angle = self.delta_rad * i + (0. if self.invert else self.slice_rad)
@@ -282,7 +282,7 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
             v = .5 + .5 * s * -direction / segs_cap
             uv = Vec2(u, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
             vertex_cnt += 1
 
         return vertex_cnt
@@ -323,7 +323,7 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
                 v = .5 + .5 * s * -direction * r
                 uv = Vec2(u, v)
 
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
         return vertex_cnt
@@ -351,7 +351,7 @@ class Cone(PyramidGeometry, PyramidSliceCapGeometry, ProceduralGeometry):
                 u = j / self.segs_c
                 uv = Vec2(u, v)
 
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
         return vertex_cnt

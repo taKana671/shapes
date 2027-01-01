@@ -63,7 +63,7 @@ class RightTriangularPrism(ProceduralGeometry):
             if i == 0:
                 vertex = Point3(0, 0, height)
                 uv = Vec2(0.5, 0.5)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             angle = self.angles[i] + (0 if self.invert else self.slice_rad)
@@ -76,7 +76,7 @@ class RightTriangularPrism(ProceduralGeometry):
             _direction = -direction if bottom else direction
             v = 0.5 + s * 0.5 * _direction / segs_cap
 
-            vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
+            vdata_values.extend([*vertex, *normal, *self.color, *(u, v)])
             vertex_cnt += 1
 
         return vertex_cnt
@@ -108,7 +108,7 @@ class RightTriangularPrism(ProceduralGeometry):
                 _direction = -direction if bottom else direction
                 v = 0.5 + s * 0.5 * _direction * _r
 
-                vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
+                vdata_values.extend([*vertex, *normal, *self.color, *(u, v)])
                 vertex_cnt += 1
 
         return vertex_cnt
@@ -167,7 +167,7 @@ class RightTriangularPrism(ProceduralGeometry):
                 u = j / self.segs_c
                 uv = Vec2(u, v)
 
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
         n = self.segs_c
@@ -236,7 +236,7 @@ class RightTriangularPrism(ProceduralGeometry):
                     u = 0.5 + coef * r / self.radius * direction * -1
                     uv = Vec2(u, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
             # the vertex order of the slice cap quads

@@ -21,7 +21,7 @@ class SphereGeometry:
         # Define the pole triangle vertices.
         for i in range(self.segs_h):
             uv = Vec2(i / self.segs_h, v)
-            vdata_values.extend([*cap.pole_vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*cap.pole_vertex, *normal, *self.color, *uv])
 
         return self.segs_h
 
@@ -263,7 +263,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
 
         vertex = Point3(0., 0., cap.z)
         uv = Vec2(.5, .5)
-        vdata_values.extend([*vertex, *self.color, *normal, *uv])
+        vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         r = radius_h / cap.segs
         _delta = 0 if self.invert else self.slice_rad
@@ -280,7 +280,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
             v = .5 + .5 * s * _direction / cap.segs
             uv = Vec2(u, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 2
 
@@ -310,7 +310,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
                 v = .5 + .5 * s * _direction * _r
                 uv = Vec2(u, v)
 
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
             vertex_cnt += self.segs_h + 1
 
@@ -335,7 +335,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
             normal = Vec3(x, y, z).normalized() * direction
             uv = Vec2(i / self.segs_h, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 1
 
@@ -356,7 +356,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
             normal = Vec3(x, y, cap.z).normalized() * direction
             uv = Vec2(i / self.segs_h, v)
 
-            vdata_values.extend([*vertex, *self.color, *normal, *uv])
+            vdata_values.extend([*vertex, *normal, *self.color, *uv])
 
         return self.segs_h + 1
 
@@ -413,7 +413,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
                 normal = vertex.normalized() * direction
                 uv = Vec2(j / self.segs_h, v)
 
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             # Define the vertex order.
@@ -526,7 +526,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(.5, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # Define the main inner vertices of the slice cap quads.
@@ -540,7 +540,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(u, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # Define the upper inner central vertex of the slice cap.
@@ -548,7 +548,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
                     vertex = inner_verts[-1]
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(.5, v)
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 index_offset += vertex_cnt
@@ -558,7 +558,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
                 vertex = inner_verts[0]
                 v = .5 + .5 * vertex.z / self.radius
                 uv = Vec2(.5, v)
-                vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                vdata_values.extend([*vertex, *normal, *self.color, *uv])
                 vertex_cnt += 1
 
             for i in range(self.segs_sc):
@@ -571,7 +571,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(.5, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
                     cnt += 1
 
@@ -588,7 +588,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(u, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
 
                 # Define the upper central vertices of the slice cap.
@@ -598,7 +598,7 @@ class Sphere(BasicSphere, ProceduralGeometry):
                     v = .5 + .5 * vertex.z / self.radius
                     uv = Vec2(.5, v)
 
-                    vdata_values.extend([*vertex, *self.color, *normal, *uv])
+                    vdata_values.extend([*vertex, *normal, *self.color, *uv])
                     vertex_cnt += 1
                     cnt += 1
 

@@ -43,7 +43,7 @@ class BasicBox:
                     u = a * direction + (1 if direction < 0 else 0)
                     v = b
 
-                vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
+                vdata_values.extend([*vertex, *normal, *self.color, *(u, v)])
                 vertex_cnt += 1
 
         self.define_vertex_order(index_offset, prim_indices, direction, segs.axis_1, segs.axis_2)
@@ -110,7 +110,7 @@ class BasicBox:
                         if self.invert:
                             u = 1. - u
 
-                        vdata_values.extend([*vertex, *self.color, *normal, *(u, v)])
+                        vdata_values.extend([*vertex, *normal, *self.color, *(u, v)])
                         vertex_cnt += 1
 
                     self.define_vertex_order(_index_offset, prim_indices, direction, segs)
